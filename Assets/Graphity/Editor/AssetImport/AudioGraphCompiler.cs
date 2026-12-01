@@ -1,0 +1,92 @@
+using System.Collections.Generic;
+using Graphity;
+using Unity.GraphToolkit.Editor;
+using UnityEditor.AssetImporters;
+
+namespace Unity.GraphToolkit.Graphity.Editor
+{
+    /// <summary>
+    /// Implemented by every editor node that becomes a DSP operation.
+    /// </summary>
+    internal interface IDspNode
+    {
+        /// Build this node's descriptor. Call compiler.CompileAudioInput on your AudioSignal
+        /// inputs first; that compiles upstream nodes and returns their buffer index.
+        DspNodeDesc Compile(AudioGraphCompiler compiler);
+    }
+
+    /// <summary>
+    /// Walks the editor graph backwards from the Output node (depth-first, post-order), which
+    /// yields a list where every node appears after its inputs. Each node's position in that
+    /// list is also the index of its scratch buffer at runtime. A node feeding several
+    /// inputs is compiled once and its buffer is shared.
+    /// </summary>
+    internal class AudioGraphCompiler
+    {
+        readonly AssetImportContext m_Ctx;
+        readonly List<DspNodeDesc> m_Nodes = new();
+        readonly Dictionary<object, int> m_Indices = new();
+        readonly HashSet<object> m_InProgress = new();
+
+        public AudioGraphCompiler(AssetImportContext ctx) => m_Ctx = ctx;
+
+        public List<DspNodeDesc> Result => m_Nodes;
+
+        public void CompileRoot(AudioOutputNode output) => CompileNode(output);
+
+        /// Returns the buffer index of whatever is wired into this AudioSignal input, or -1 for silence.
+        public int CompileAudioInput(IPort input)
+        {
+            var source = input?.FirstConnectedPort;
+            return source == null ? -1 : CompileNode(source.GetNode());
+        }
+
+        /// Reads a float input: the connected constant/variable, or the inline value on the port.
+        public float ResolveFloat(IPort port)
+        {
+            var source = port.FirstConnectedPort;
+            switch (source?.GetNode())
+            {
+                case IConstantNode c:
+                    c.TryGetValue(out float cv);
+                    return cv;
+                case IVariableNode v:
+                    v.Variable.TryGetDefaultValue(out float vv);
+                    return vv;
+                case null:
+                    port.TryGetValue(out float embedded);
+                    return embedded;
+                default:
+                    m_Ctx?.LogImportWarning($"Port '{port.Name}' is connected to a node that can't provide a constant float; using 0.");
+                    return 0f;
+            }
+        }
+
+        int CompileNode(object node)
+        {
+            if (m_Indices.TryGetValue(node, out var existing))
+                return existing;
+
+            if (node is not IDspNode dsp)
+            {
+                m_Ctx?.LogImportWarning($"{node.GetType().Name} is wired into an audio input but isn't a DSP node; treating as silence.");
+                return -1;
+            }
+
+            if (!m_InProgress.Add(node))
+            {
+                // Feedback needs a one-block delay node; plain cycles aren't allowed.
+                m_Ctx?.LogImportError($"Cycle detected at {node.GetType().Name}. Audio feedback needs a delay node.");
+                return -1;
+            }
+
+            var desc = dsp.Compile(this); // compiles inputs first
+            m_InProgress.Remove(node);
+
+            var index = m_Nodes.Count;
+            m_Nodes.Add(desc);
+            m_Indices[node] = index;
+            return index;
+        }
+    }
+}

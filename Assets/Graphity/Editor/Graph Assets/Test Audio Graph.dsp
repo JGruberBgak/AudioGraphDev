@@ -19,6 +19,76 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
+    - rid: 2350728396226953289
+      type: {class: VariableDeclarationModel, ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Guid:
+          m_Value0: 10660683019256927629
+          m_Value1: 8207667672297440429
+        m_HashGuid:
+          serializedVersion: 2
+          Hash: 8d15d929b95af293ad04bf09437ee771
+        m_Version: 2
+        m_Name: New Variable
+        m_UniqueId: 
+        m_DataType:
+          m_Identification: Graphity.AudioSignal, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+        m_IsExposed: 0
+        m_Scope: 0
+        m_ShowOnInspectorOnly: 0
+        m_Tooltip: 
+        m_InitializationValue:
+          rid: 2350728396226953290
+        m_Modifiers: 0
+        m_VariableFlags: 0
+    - rid: 2350728396226953290
+      type: {class: 'Constant`1[[Graphity.AudioSignal, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data: {}
+    - rid: 2350728396226953311
+      type: {class: UserNodeModelImp, ns: Unity.GraphToolkit.Editor.Implementation, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Guid:
+          m_Value0: 7096394437536009424
+          m_Value1: 11539925183068108667
+        m_HashGuid:
+          serializedVersion: 2
+          Hash: d04c648324757b627bf75b17d00c26a0
+        m_Version: 2
+        m_Position: {x: 787.06433, y: 226.8656}
+        m_Title: 
+        m_Tooltip: 
+        m_NodePreviewModel:
+          rid: -2
+        m_State: 0
+        m_InputConstantsById:
+          m_KeyList:
+          - In
+          m_ValueList:
+          - rid: 2350728396226953312
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
+        m_InputPortInfos:
+          expandedPortsById:
+            m_KeyList: []
+            m_ValueList: 
+        m_OutputPortInfos:
+          expandedPortsById:
+            m_KeyList: []
+            m_ValueList: 
+        m_Collapsed: 0
+        m_CurrentModeIndex: 0
+        m_ElementColor:
+          m_Color: {r: 0, g: 0, b: 0, a: 0}
+          m_HasUserColor: 0
+        m_Node:
+          rid: 2350728396226953313
+    - rid: 2350728396226953312
+      type: {class: 'Constant`1[[Graphity.AudioSignal, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data: {}
+    - rid: 2350728396226953313
+      type: {class: AudioOutputNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
+      data: 
     - rid: 8736977059536961597
       type: {class: GraphModelImp, ns: Unity.GraphToolkit.Editor.Implementation, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -32,12 +102,14 @@ MonoBehaviour:
         m_GraphNodeModels:
         - rid: 8736977059536961600
         - rid: 8736977240259559500
+        - rid: 2350728396226953311
         m_GraphWireModels: []
         m_GraphStickyNoteModels: []
         m_GraphPlacematModels: []
         m_GraphVariableModels:
         - rid: 8736977059536961606
         - rid: 8736977059536961610
+        - rid: 2350728396226953289
         m_GraphPortalModels: []
         m_SectionModels:
         - rid: 8736977059536961598
@@ -45,9 +117,9 @@ MonoBehaviour:
         m_LastKnownBounds:
           serializedVersion: 2
           x: 148
-          y: 220
-          width: 606
-          height: 140
+          y: 174
+          width: 811
+          height: 145
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 5667437692901155208
@@ -81,6 +153,22 @@ MonoBehaviour:
             Hash: 1078b61f5711845f74bc65406659a3d8
           m_Category: 0
           m_Index: 1
+        - m_Guid:
+            m_Value0: 10660683019256927629
+            m_Value1: 8207667672297440429
+          m_HashGuid:
+            serializedVersion: 2
+            Hash: 8d15d929b95af293ad04bf09437ee771
+          m_Category: 1
+          m_Index: 2
+        - m_Guid:
+            m_Value0: 7096394437536009424
+            m_Value1: 11539925183068108667
+          m_HashGuid:
+            serializedVersion: 2
+            Hash: d04c648324757b627bf75b17d00c26a0
+          m_Category: 0
+          m_Index: 2
         m_Graph:
           rid: 8736977059536961599
     - rid: 8736977059536961598
@@ -96,6 +184,7 @@ MonoBehaviour:
         m_Items:
         - rid: 8736977059536961606
         - rid: 8736977059536961610
+        - rid: 2350728396226953289
         m_Title: 
     - rid: 8736977059536961599
       type: {class: AudioDesignerGraph, ns: Unity.Graphity.Editor.Model, asm: Assembly-CSharp-Editor}
@@ -110,7 +199,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: 886108e88dc8a64ecfa10778a1760328
         m_Version: 2
-        m_Position: {x: 466.11673, y: 220.06349}
+        m_Position: {x: 432.28586, y: 174.29237}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -161,7 +250,7 @@ MonoBehaviour:
         m_Name: Play Music
         m_UniqueId: 
         m_DataType:
-          m_Identification: System.Boolean, System.Private.CoreLib
+          m_Identification: System.Boolean, mscorlib
         m_IsExposed: 0
         m_Scope: 0
         m_ShowOnInspectorOnly: 0

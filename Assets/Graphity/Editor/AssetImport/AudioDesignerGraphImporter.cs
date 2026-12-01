@@ -1,0 +1,47 @@
+using System.IO;
+using System.Linq;
+using Graphity;
+using Unity.Graphity.Editor.Model;
+using Unity.GraphToolkit.Editor;
+using UnityEditor.AssetImporters;
+using UnityEngine;
+
+namespace Unity.GraphToolkit.Graphity.Editor
+{
+    /// <summary>
+    /// Turns the editor-only .dsp graph into a GraphityAudioGraph (an IAudioGenerator) and makes
+    /// it the asset's main object. Double-clicking still opens the graph editor; dragging the
+    /// asset onto an AudioSource's Generator field plays it.
+    /// Bump the version number whenever DspNodeDesc or the compile logic changes.
+    /// </summary>
+    [ScriptedImporter(1, AudioDesignerGraph.AssetExtension)]
+    internal class AudioDesignerGraphImporter : ScriptedImporter
+    {
+        public override void OnImportAsset(AssetImportContext ctx)
+        {
+            var runtime = ScriptableObject.CreateInstance<GraphityAudioGraph>();
+            runtime.name = Path.GetFileNameWithoutExtension(ctx.assetPath);
+
+            var graph = GraphDatabase.LoadGraphForImporter<AudioDesignerGraph>(ctx.assetPath);
+            if (graph == null)
+            {
+                ctx.LogImportError($"Failed to load audio graph: {ctx.assetPath}");
+            }
+            else
+            {
+                var output = graph.GetNodes().OfType<AudioOutputNode>().FirstOrDefault();
+                if (output != null)
+                {
+                    var compiler = new AudioGraphCompiler(ctx);
+                    compiler.CompileRoot(output);
+                    runtime.SetNodes(compiler.Result);
+                }
+                // No output node: the asset stays valid but silent. AudioDesignerGraph.OnGraphChanged
+                // already shows the error in the editor.
+            }
+
+            ctx.AddObjectToAsset("AudioGraph", runtime);
+            ctx.SetMainObject(runtime);
+        }
+    }
+}

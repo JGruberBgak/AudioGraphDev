@@ -15,7 +15,7 @@ public class ClipPlayerGenerator : MonoBehaviour, IAudioGenerator
     public GeneratorInstance CreateInstance(
         ControlContext context,
         AudioFormat? nestedFormat,
-        CreationParameters creationParameters)
+        GeneratorInstance.CreationParameters creationParameters)
     {
         if (clip == null)
             return default;
