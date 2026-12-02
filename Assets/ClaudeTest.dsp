@@ -219,7 +219,7 @@ MonoBehaviour:
           - Gain
           m_ValueList:
           - rid: 2350728432393388122
-          - rid: 2350728432393388123
+          - rid: 2350728435681722458
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -241,10 +241,6 @@ MonoBehaviour:
     - rid: 2350728432393388122
       type: {class: 'Constant`1[[Graphity.AudioSignal, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data: {}
-    - rid: 2350728432393388123
-      type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 2
     - rid: 2350728432393388124
       type: {class: GainNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
       data: 
@@ -271,8 +267,8 @@ MonoBehaviour:
           - Amplitude
           m_ValueList:
           - rid: 2350728432393388127
-          - rid: 2350728432393388128
-          - rid: 2350728432393388129
+          - rid: 2350728435681722459
+          - rid: 2350728435681722460
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -300,14 +296,6 @@ MonoBehaviour:
           m_Value: 0
         m_EnumType:
           m_Identification: Graphity.Waveform, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-    - rid: 2350728432393388128
-      type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 104.961426
-    - rid: 2350728432393388129
-      type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 0.1
     - rid: 2350728432393388130
       type: {class: OscillatorNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
       data: 
@@ -335,7 +323,7 @@ MonoBehaviour:
           m_ValueList:
           - rid: 2350728432393388132
           - rid: 2350728432393388133
-          - rid: 2350728432393388134
+          - rid: 2350728435681722461
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -362,10 +350,6 @@ MonoBehaviour:
       type: {class: 'Constant`1[[UnityEngine.AudioClip, UnityEngine.AudioModule]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
         m_Value: {fileID: 8300000, guid: 8d969b2a608b249f8bbf7120215ffa98, type: 3}
-    - rid: 2350728432393388134
-      type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 0.1
     - rid: 2350728432393388135
       type: {class: ClipPlayerNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
       data: 
@@ -425,9 +409,9 @@ MonoBehaviour:
           - Gain B
           m_ValueList:
           - rid: 2350728435681722441
-          - rid: 2350728435681722442
+          - rid: 2350728435681722462
           - rid: 2350728435681722443
-          - rid: 2350728435681722444
+          - rid: 2350728435681722463
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -449,17 +433,9 @@ MonoBehaviour:
     - rid: 2350728435681722441
       type: {class: 'Constant`1[[Graphity.AudioSignal, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data: {}
-    - rid: 2350728435681722442
-      type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 0.5
     - rid: 2350728435681722443
       type: {class: 'Constant`1[[Graphity.AudioSignal, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data: {}
-    - rid: 2350728435681722444
-      type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 0.5
     - rid: 2350728435681722445
       type: {class: MixNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
       data: 
@@ -487,7 +463,7 @@ MonoBehaviour:
           m_ValueList:
           - rid: 2350728435681722451
           - rid: 2350728435681722452
-          - rid: 2350728435681722453
+          - rid: 2350728435681722464
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -514,10 +490,6 @@ MonoBehaviour:
       type: {class: 'Constant`1[[UnityEngine.AudioClip, UnityEngine.AudioModule]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
         m_Value: {fileID: 8300000, guid: 8d969b2a608b249f8bbf7120215ffa98, type: 3}
-    - rid: 2350728435681722453
-      type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 0
     - rid: 2350728435681722454
       type: {class: ClipPlayerNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
       data: 
@@ -617,3 +589,38 @@ MonoBehaviour:
           m_PortDirection: 1
           m_PortOrientation: 0
           m_Title: In
+    - rid: 2350728435681722458
+      type: {class: 'Constant`1[[Graphity.AudioGain, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value:
+          Gain: 1
+    - rid: 2350728435681722459
+      type: {class: 'Constant`1[[Graphity.AudioFrequency, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value:
+          Frequency: 455.46204
+    - rid: 2350728435681722460
+      type: {class: 'Constant`1[[Graphity.AudioAmplitude, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value:
+          Amplitude: 0.2
+    - rid: 2350728435681722461
+      type: {class: 'Constant`1[[Graphity.AudioGain, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value:
+          Gain: 1
+    - rid: 2350728435681722462
+      type: {class: 'Constant`1[[Graphity.AudioGain, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value:
+          Gain: 0.5
+    - rid: 2350728435681722463
+      type: {class: 'Constant`1[[Graphity.AudioGain, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value:
+          Gain: 0.5
+    - rid: 2350728435681722464
+      type: {class: 'Constant`1[[Graphity.AudioGain, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value:
+          Gain: 1
