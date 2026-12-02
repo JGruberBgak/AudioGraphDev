@@ -6,14 +6,18 @@ using UnityEngine;
 
 namespace Unity.GraphToolkit.Graphity.Editor
 {
-    /// Gives AudioSignal ports and wires their own colour/icon so audio routing stands out from control values.
+    /// Gives each Graphity value type its own port/wire colour. Colours live in GraphityColors so the dials match.
     [DataTypeStyleMapper(typeof(AudioDesignerGraph))]
     public class GraphityDataTypeStyleMapper : DataTypeStyleMapper
     {
         public GraphityDataTypeStyleMapper()
         {
-            var icon = EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D;
-            Register(typeof(AudioSignal), icon, new Color(0.25f, 0.85f, 0.55f));
+            //var icon = EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D;
+            Register(typeof(AudioSignal), (EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D), GraphityColors.Signal);
+
+            Register(typeof(AudioGain), (EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D), GraphityColors.Gain);
+            Register(typeof(AudioFrequency), (EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D), GraphityColors.Frequency);
+            Register(typeof(AudioAmplitude), (EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D), GraphityColors.Amplitude);
         }
     }
 }

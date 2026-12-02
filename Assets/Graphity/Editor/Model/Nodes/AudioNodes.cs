@@ -12,7 +12,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
     internal class ClipPlayerNode : Node, IDspNode
     {
         const string k_Clip = "Clip";
-        const string k_Gain = "Gain";
+        internal const string k_Gain = "Gain";
         const string Out = "Out";
         const string k_Loop = "Loop";
 
@@ -25,7 +25,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
             context.AddInputPort<AudioClip>(k_Clip).Build();
-            context.AddInputPort<float>(k_Gain).WithDefaultValue(1f).Build();
+            context.AddInputPort<AudioGain>(k_Gain).WithDefaultValue(new AudioGain { Gain = 1f }).Build();
 
             // The custom-typed output: only AudioSignal inputs will accept this wire.
             context.AddOutputPort<AudioSignal>(Out).Build(); // polymorphic port for mono and stereo later 
@@ -40,7 +40,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
             inputA = -1,
             inputB = -1,
             resource = c.AddClip(c.ResolveObject<AudioClip>(GetInputPortByName(k_Clip))), //CompileAudioInput(GetInputPortByName(k_Clip))
-            param0 = c.ResolveFloat(GetInputPortByName(k_Gain)),
+            param0 = c.Resolve<AudioGain>(GetInputPortByName(k_Gain)).Gain,
         };
         
     }
@@ -49,8 +49,8 @@ namespace Unity.GraphToolkit.Graphity.Editor
     internal class OscillatorNode : Node, IDspNode
     {
         const string k_Waveform = "Waveform";
-        const string k_Frequency = "Frequency";
-        const string k_Amplitude = "Amplitude";
+        internal const string k_Frequency = "Frequency";
+        internal const string k_Amplitude = "Amplitude";
         //public const string Out = "Out";
 
         protected override void OnDefineOptions(IOptionDefinitionContext context)
@@ -60,8 +60,8 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
-            context.AddInputPort<float>(k_Frequency).WithDefaultValue(440f).Build();
-            context.AddInputPort<float>(k_Amplitude).WithDefaultValue(0.2f).Build();
+            context.AddInputPort<AudioFrequency>(k_Frequency).WithDefaultValue(new AudioFrequency { Frequency = 440f }).Build();
+            context.AddInputPort<AudioAmplitude>(k_Amplitude).WithDefaultValue(new AudioAmplitude { Amplitude = 0.2f }).Build();
 
             context.AddOutputPort<AudioSignal>("Out").Build();
         }
@@ -75,8 +75,8 @@ namespace Unity.GraphToolkit.Graphity.Editor
                 inputA = -1,
                 inputB = -1,
                 waveform = wave,
-                param0 = c.ResolveFloat(GetInputPortByName(k_Frequency)),
-                param1 = c.ResolveFloat(GetInputPortByName(k_Amplitude)),
+                param0 = c.Resolve<AudioFrequency>(GetInputPortByName(k_Frequency)).Frequency,
+                param1 = c.Resolve<AudioAmplitude>(GetInputPortByName(k_Amplitude)).Amplitude,
             };
         }
     }
@@ -85,12 +85,12 @@ namespace Unity.GraphToolkit.Graphity.Editor
     internal class GainNode : Node, IDspNode
     {
         const string k_In = "In";
-        //const string k_Gain = "Gain";
+        internal const string k_Gain = "Gain";
 
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
             context.AddInputPort<AudioSignal>(k_In).Build();
-            context.AddInputPort<float>("Gain").WithDefaultValue(1f).Build();
+            context.AddInputPort<AudioGain>(k_Gain).WithDefaultValue(new AudioGain { Gain = 1f }).Build();
             context.AddOutputPort<AudioSignal>("Out").Build();
         }
 
@@ -99,7 +99,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
             op = DspOp.Gain,
             inputA = c.CompileAudioInput(GetInputPortByName(k_In)),
             inputB = -1,
-            param0 = c.ResolveFloat(GetInputPortByName("Gain")),
+            param0 = c.Resolve<AudioGain>(GetInputPortByName(k_Gain)).Gain,
         };
     }
 
@@ -108,15 +108,15 @@ namespace Unity.GraphToolkit.Graphity.Editor
     {
         const string k_A = "A";
         const string k_B = "B";
-        const string k_GainA = "Gain A";
-        const string k_GainB = "Gain B";
+        internal const string k_GainA = "Gain A";
+        internal const string k_GainB = "Gain B";
 
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
             context.AddInputPort<AudioSignal>(k_A).Build();
-            context.AddInputPort<float>(k_GainA).WithDefaultValue(0.5f).Build();
+            context.AddInputPort<AudioGain>(k_GainA).WithDefaultValue(new AudioGain { Gain = 0.5f }).Build();
             context.AddInputPort<AudioSignal>(k_B).Build();
-            context.AddInputPort<float>(k_GainB).WithDefaultValue(0.5f).Build();
+            context.AddInputPort<AudioGain>(k_GainB).WithDefaultValue(new AudioGain { Gain = 0.5f }).Build();
             context.AddOutputPort<AudioSignal>("Out").Build();
         }
 
@@ -125,8 +125,8 @@ namespace Unity.GraphToolkit.Graphity.Editor
             op = DspOp.Mix,
             inputA = c.CompileAudioInput(GetInputPortByName(k_A)),
             inputB = c.CompileAudioInput(GetInputPortByName(k_B)),
-            param0 = c.ResolveFloat(GetInputPortByName(k_GainA)),
-            param1 = c.ResolveFloat(GetInputPortByName(k_GainB)),
+            param0 = c.Resolve<AudioGain>(GetInputPortByName(k_GainA)).Gain,
+            param1 = c.Resolve<AudioGain>(GetInputPortByName(k_GainB)).Gain,
         };
     }
 

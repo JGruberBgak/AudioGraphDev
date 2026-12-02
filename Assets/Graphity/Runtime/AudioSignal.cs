@@ -16,4 +16,11 @@ namespace Graphity
     /// </summary>
     [Serializable]
     public struct AudioSignal { }
+
+    // Named control values. Each is just a float, but as its own type it gets its own port colour and
+    // only connects to ports of the same kind (a Frequency can't be wired into a Gain).
+    // [Serializable] is required: Graph Toolkit saves the value typed into an unconnected port.
+    [Serializable] public struct AudioGain { public float Gain; }           // linear gain, 1 = unity
+    [Serializable] public struct AudioFrequency { public float Frequency; } // Hz
+    [Serializable] public struct AudioAmplitude { public float Amplitude; } // linear, 0..1
 }

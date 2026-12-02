@@ -65,26 +65,29 @@ namespace Unity.GraphToolkit.Graphity.Editor
             }
         }
         
-        /// Reads a float input: the connected constant/variable, or the inline value on the port.
-        public float ResolveFloat(IPort port)
+        /// Reads a value input of any type (float, AudioGain, AudioFrequency...): the connected
+        /// constant/variable, or the inline value on the port.
+        public T Resolve<T>(IPort port)
         {
             var source = port.FirstConnectedPort;
             switch (source?.GetNode())
             {
                 case IConstantNode c:
-                    c.TryGetValue(out float cv);
+                    c.TryGetValue(out T cv);
                     return cv;
                 case IVariableNode v:
-                    v.Variable.TryGetDefaultValue(out float vv);
+                    v.Variable.TryGetDefaultValue(out T vv);
                     return vv;
                 case null:
-                    port.TryGetValue(out float embedded);
+                    port.TryGetValue(out T embedded);
                     return embedded;
                 default:
-                    m_Ctx?.LogImportWarning($"Port '{port.Name}' is connected to a node that can't provide a constant float; using 0.");
-                    return 0f;
+                    m_Ctx?.LogImportWarning($"Port '{port.Name}' is connected to a node that can't provide a constant {typeof(T).Name}; using default.");
+                    return default;
             }
         }
+
+        public float ResolveFloat(IPort port) => Resolve<float>(port);
 
         int CompileNode(object node)
         {
