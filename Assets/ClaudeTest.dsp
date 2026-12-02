@@ -36,7 +36,7 @@ MonoBehaviour:
         - rid: 2350728432393388131
         m_GraphWireModels:
         - rid: 2350728432393388121
-        - rid: 2350728432393388136
+        - rid: 2350728432393388141
         m_GraphStickyNoteModels: []
         m_GraphPlacematModels: []
         m_GraphVariableModels: []
@@ -92,11 +92,11 @@ MonoBehaviour:
           m_Category: 0
           m_Index: 3
         - m_Guid:
-            m_Value0: 11830503998462265483
-            m_Value1: 4946496863133061452
+            m_Value0: 18349809188654078600
+            m_Value1: 5462189986759236456
           m_HashGuid:
             serializedVersion: 2
-            Hash: 8b882eb6b4642ea44c51a179b07ca544
+            Hash: 88daec513c9ea7fe68db7a60da98cd4b
           m_Category: 2
           m_Index: 1
         m_Graph:
@@ -171,7 +171,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: 98268afd345ccec242c8e63613854303
         m_Version: 2
-        m_Position: {x: 339.10297, y: 57.56791}
+        m_Position: {x: 340.10297, y: 57.56791}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -240,7 +240,7 @@ MonoBehaviour:
     - rid: 2350728432393388123
       type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: 1
+        m_Value: 2
     - rid: 2350728432393388124
       type: {class: GainNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
       data: 
@@ -299,11 +299,11 @@ MonoBehaviour:
     - rid: 2350728432393388128
       type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: 440
+        m_Value: 110
     - rid: 2350728432393388129
       type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: 0.2
+        m_Value: 0.1
     - rid: 2350728432393388130
       type: {class: OscillatorNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
       data: 
@@ -361,19 +361,19 @@ MonoBehaviour:
     - rid: 2350728432393388134
       type: {class: 'Constant`1[[System.Single, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: 1
+        m_Value: 0.1
     - rid: 2350728432393388135
       type: {class: ClipPlayerNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
       data: 
-    - rid: 2350728432393388136
+    - rid: 2350728432393388141
       type: {class: WireModel, ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
         m_Guid:
-          m_Value0: 11830503998462265483
-          m_Value1: 4946496863133061452
+          m_Value0: 18349809188654078600
+          m_Value1: 5462189986759236456
         m_HashGuid:
           serializedVersion: 2
-          Hash: 8b882eb6b4642ea44c51a179b07ca544
+          Hash: 88daec513c9ea7fe68db7a60da98cd4b
         m_Version: 2
         m_FromPortReference:
           m_NodeModelGuid:

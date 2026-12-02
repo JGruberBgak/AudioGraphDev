@@ -3,6 +3,7 @@ using System.Linq;
 using Graphity;
 using Unity.Graphity.Editor.Model;
 using Unity.GraphToolkit.Editor;
+using UnityEditor;
 using UnityEditor.AssetImporters;
 using UnityEngine;
 
@@ -14,13 +15,14 @@ namespace Unity.GraphToolkit.Graphity.Editor
     /// asset onto an AudioSource's Generator field plays it.
     /// Bump the version number whenever DspNodeDesc or the compile logic changes.
     /// </summary>
-    [ScriptedImporter(2, AudioDesignerGraph.AssetExtension)]
+    [ScriptedImporter(4, AudioDesignerGraph.AssetExtension)]
     internal class AudioDesignerGraphImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
         {
             var runtime = ScriptableObject.CreateInstance<GraphityAudioGraph>();
             runtime.name = Path.GetFileNameWithoutExtension(ctx.assetPath);
+            runtime.SetAssetGuid(AssetDatabase.AssetPathToGUID(ctx.assetPath));
 
             var graph = GraphDatabase.LoadGraphForImporter<AudioDesignerGraph>(ctx.assetPath);
             if (graph == null)
@@ -36,6 +38,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
                     compiler.CompileRoot(output);
                     runtime.SetNodes(compiler.Result);
                     runtime.SetClips(compiler.Clips);
+                    runtime.SetNodeIds(compiler.NodeIds);
                 }
                 // No output node: the asset stays valid but silent. AudioDesignerGraph.OnGraphChanged
                 // already shows the error in the editor.

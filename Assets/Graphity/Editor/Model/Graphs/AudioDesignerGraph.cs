@@ -31,6 +31,8 @@ namespace Unity.Graphity.Editor.Model
         */
         public override void OnGraphChanged(GraphLogger infos)
         {
+            GraphityLiveLink.Push(this); // no-op unless an instance is playing
+
             var outputs = GetNodes().OfType<AudioOutputNode>().ToList();
 
             if (outputs.Count == 0)

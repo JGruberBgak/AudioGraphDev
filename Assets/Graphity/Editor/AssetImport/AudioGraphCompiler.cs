@@ -26,12 +26,14 @@ namespace Unity.GraphToolkit.Graphity.Editor
     {
         readonly AssetImportContext m_Ctx;
         readonly List<DspNodeDesc> m_Nodes = new();
+        readonly List<string> m_NodeIds = new(); // parallel to m_Nodes: editor node ID of each compiled node
         readonly Dictionary<object, int> m_Indices = new();
         readonly HashSet<object> m_InProgress = new();
 
         public AudioGraphCompiler(AssetImportContext ctx) => m_Ctx = ctx;
 
         public List<DspNodeDesc> Result => m_Nodes;
+        public List<string> NodeIds => m_NodeIds;
 
         public void CompileRoot(AudioOutputNode output) => CompileNode(output);
 
@@ -107,6 +109,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
             var index = m_Nodes.Count;
             m_Nodes.Add(desc);
+            m_NodeIds.Add(node is Node n ? n.ID.ToString() : string.Empty);
             m_Indices[node] = index;
             return index;
         }
