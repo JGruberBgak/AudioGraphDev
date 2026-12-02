@@ -47,7 +47,9 @@ public class ClipPlayerGenerator : MonoBehaviour, IAudioGenerator
             ref GeneratorInstance.Properties properties)
         {
             // Configure the child and use its setup
-            context.Configure(m_ClipInstance, format);
+            // Only allowed during a system-wide reset; at creation the child is already configured.
+            if (context.IsSystemWideReconfiguring)
+                context.Configure(m_ClipInstance, format);
             var childConfig = context.GetConfiguration(m_ClipInstance);
             setup = childConfig.setup;
         }

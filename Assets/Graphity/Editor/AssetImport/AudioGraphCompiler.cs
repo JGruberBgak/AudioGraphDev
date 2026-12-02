@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Graphity;
 using Unity.GraphToolkit.Editor;
 using UnityEditor.AssetImporters;
+using UnityEngine;
 
 namespace Unity.GraphToolkit.Graphity.Editor
 {
@@ -41,6 +42,27 @@ namespace Unity.GraphToolkit.Graphity.Editor
             return source == null ? -1 : CompileNode(source.GetNode());
         }
 
+        readonly List<AudioClip> m_Clips = new();
+        public List<AudioClip> Clips => m_Clips;
+        public int AddClip(AudioClip clip)
+        {
+            if (clip == null) return -1;
+            var i = m_Clips.IndexOf(clip);          // two nodes using the same clip share one entry
+            if (i < 0) { i = m_Clips.Count; m_Clips.Add(clip); }
+            return i;
+        }
+
+        public T ResolveObject<T>(IPort port) where T : UnityEngine.Object
+        {
+            switch (port.FirstConnectedPort?.GetNode())
+            {
+                case IConstantNode c: c.TryGetValue(out T cv); return cv;
+                case IVariableNode v: v.Variable.TryGetDefaultValue(out T vv); return vv;
+                case null: port.TryGetValue(out T embedded); return embedded;
+                default: return null;
+            }
+        }
+        
         /// Reads a float input: the connected constant/variable, or the inline value on the port.
         public float ResolveFloat(IPort port)
         {

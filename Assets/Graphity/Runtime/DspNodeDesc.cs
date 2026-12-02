@@ -18,6 +18,7 @@ namespace Graphity
     public struct DspNodeDesc
     {
         public DspOp op;
+        public int resource; // ClipPlayer: what index into GraphityAudioGraph's clip list, -1 = none
         public int inputA;
         public int inputB;
 

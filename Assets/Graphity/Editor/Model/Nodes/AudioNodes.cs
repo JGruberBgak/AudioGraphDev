@@ -9,23 +9,25 @@ namespace Unity.GraphToolkit.Graphity.Editor
     // "this buffer feeds that one", evaluated every audio block.
 
     [Serializable]
-    internal class ClipNode : Node, IDspNode
+    internal class ClipPlayerNode : Node, IDspNode
     {
-        const string Clip = "Clip";
-        const string Gain = "Gain";
+        const string k_Clip = "Clip";
+        const string k_Gain = "Gain";
         const string Out = "Out";
-        const string Loop = "Loop";
+        const string k_Loop = "Loop";
 
 
         protected override void OnDefineOptions(IOptionDefinitionContext context)
         {
-            context.AddOption<bool>(Loop).WithDisplayName("Loop");
+            context.AddOption<bool>(k_Loop).WithDisplayName("Loop");
         }
 
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
-            context.AddInputPort<AudioClip>(Clip).Build();
-            context.AddInputPort<float>(Gain).WithDefaultValue(1f).Build();
+            context.AddInputPort<AudioClip>(k_Clip).Build();
+            context.AddInputPort<float>(k_Gain).WithDefaultValue(1f).Build();
+
+            // The custom-typed output: only AudioSignal inputs will accept this wire.
             context.AddOutputPort<AudioSignal>(Out).Build(); // polymorphic port for mono and stereo later 
             // context.AddOutputPort(k_OutputName)    
             // .WithDataTypes(typeof(float), typeof(Vector2), typeof(Vector3))    
@@ -35,9 +37,10 @@ namespace Unity.GraphToolkit.Graphity.Editor
         public DspNodeDesc Compile(AudioGraphCompiler c) => new()
         {
             op = DspOp.ClipPlayer,
-            inputA = c.CompileAudioInput(GetInputPortByName(Clip)),
+            inputA = -1,
             inputB = -1,
-            param0 = c.ResolveFloat(GetInputPortByName(Gain)),
+            resource = c.AddClip(c.ResolveObject<AudioClip>(GetInputPortByName(k_Clip))), //CompileAudioInput(GetInputPortByName(k_Clip))
+            param0 = c.ResolveFloat(GetInputPortByName(k_Gain)),
         };
         
     }
@@ -48,7 +51,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
         const string k_Waveform = "Waveform";
         const string k_Frequency = "Frequency";
         const string k_Amplitude = "Amplitude";
-        public const string Out = "Out";
+        //public const string Out = "Out";
 
         protected override void OnDefineOptions(IOptionDefinitionContext context)
         {
@@ -60,8 +63,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
             context.AddInputPort<float>(k_Frequency).WithDefaultValue(440f).Build();
             context.AddInputPort<float>(k_Amplitude).WithDefaultValue(0.2f).Build();
 
-            // The custom-typed output: only AudioSignal inputs will accept this wire.
-            context.AddOutputPort<AudioSignal>(Out).Build();
+            context.AddOutputPort<AudioSignal>("Out").Build();
         }
 
         public DspNodeDesc Compile(AudioGraphCompiler c)
@@ -83,12 +85,12 @@ namespace Unity.GraphToolkit.Graphity.Editor
     internal class GainNode : Node, IDspNode
     {
         const string k_In = "In";
-        const string k_Gain = "Gain";
+        //const string k_Gain = "Gain";
 
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
             context.AddInputPort<AudioSignal>(k_In).Build();
-            context.AddInputPort<float>(k_Gain).WithDefaultValue(1f).Build();
+            context.AddInputPort<float>("Gain").WithDefaultValue(1f).Build();
             context.AddOutputPort<AudioSignal>("Out").Build();
         }
 
@@ -97,7 +99,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
             op = DspOp.Gain,
             inputA = c.CompileAudioInput(GetInputPortByName(k_In)),
             inputB = -1,
-            param0 = c.ResolveFloat(GetInputPortByName(k_Gain)),
+            param0 = c.ResolveFloat(GetInputPortByName("Gain")),
         };
     }
 
