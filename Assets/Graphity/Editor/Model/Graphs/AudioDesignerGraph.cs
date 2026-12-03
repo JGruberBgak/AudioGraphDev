@@ -32,6 +32,7 @@ namespace Unity.Graphity.Editor.Model
         public override void OnGraphChanged(GraphLogger infos)
         {
             GraphityLiveLink.Push(this); // no-op unless an instance is playing
+            GraphityPreview.OnGraphChanged(this); // restarts the toolbar preview if the wiring changed
 
             var outputs = GetNodes().OfType<AudioOutputNode>().ToList();
 

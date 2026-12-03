@@ -13,11 +13,13 @@ namespace Unity.GraphToolkit.Graphity.Editor
         public GraphityDataTypeStyleMapper()
         {
             //var icon = EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D;
-            Register(typeof(AudioSignal), (EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D), GraphityColors.Signal);
+            //d_Mixer
+            Register(typeof(AudioSignal), (EditorGUIUtility.IconContent("AudioSource Gizmo").image as Texture2D), GraphityColors.Signal);
+            Register(typeof(AudioClip), (EditorGUIUtility.IconContent("AudioClip On Icon").image as Texture2D), GraphityColors.Clip);
 
-            Register(typeof(AudioGain), (EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D), GraphityColors.Gain);
-            Register(typeof(AudioFrequency), (EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D), GraphityColors.Frequency);
-            Register(typeof(AudioAmplitude), (EditorGUIUtility.IconContent("AudioSource Icon").image as Texture2D), GraphityColors.Amplitude);
+            Register(typeof(AudioGain), (EditorGUIUtility.IconContent("AudioMixerController On Icon").image as Texture2D), GraphityColors.Gain);
+            Register(typeof(AudioFrequency), (EditorGUIUtility.IconContent("AudioResource On Icon").image as Texture2D), GraphityColors.Frequency);
+            //Register(typeof(AudioAmplitude), (EditorGUIUtility.IconContent("AudioMixerController On Icon").image as Texture2D), GraphityColors.Amplitude);
         }
     }
 }

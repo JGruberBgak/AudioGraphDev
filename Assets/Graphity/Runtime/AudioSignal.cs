@@ -22,5 +22,5 @@ namespace Graphity
     // [Serializable] is required: Graph Toolkit saves the value typed into an unconnected port.
     [Serializable] public struct AudioGain { public float Gain; }           // linear gain, 1 = unity
     [Serializable] public struct AudioFrequency { public float Frequency; } // Hz
-    [Serializable] public struct AudioAmplitude { public float Amplitude; } // linear, 0..1
+    //[Serializable] public struct AudioAmplitude { public float Amplitude; } // linear, 0..1
 }

@@ -12,7 +12,6 @@ namespace Unity.GraphToolkit.Graphity.Editor
     internal class ClipPlayerNode : Node, IDspNode
     {
         const string k_Clip = "Clip";
-        internal const string k_Gain = "Gain";
         const string Out = "Out";
         const string k_Loop = "Loop";
 
@@ -25,7 +24,6 @@ namespace Unity.GraphToolkit.Graphity.Editor
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
             context.AddInputPort<AudioClip>(k_Clip).Build();
-            context.AddInputPort<AudioGain>(k_Gain).WithDefaultValue(new AudioGain { Gain = 1f }).Build();
 
             // The custom-typed output: only AudioSignal inputs will accept this wire.
             context.AddOutputPort<AudioSignal>(Out).Build(); // polymorphic port for mono and stereo later 
@@ -40,7 +38,8 @@ namespace Unity.GraphToolkit.Graphity.Editor
             inputA = -1,
             inputB = -1,
             resource = c.AddClip(c.ResolveObject<AudioClip>(GetInputPortByName(k_Clip))), //CompileAudioInput(GetInputPortByName(k_Clip))
-            param0 = c.Resolve<AudioGain>(GetInputPortByName(k_Gain)).Gain,
+            param0 = -1, //c.Resolve<AudioGain>(GetInputPortByName(k_Gain)).Gain,
+            param1 = -1,
         };
         
     }
@@ -50,8 +49,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
     {
         const string k_Waveform = "Waveform";
         internal const string k_Frequency = "Frequency";
-        internal const string k_Amplitude = "Amplitude";
-        //public const string Out = "Out";
+
 
         protected override void OnDefineOptions(IOptionDefinitionContext context)
         {
@@ -61,8 +59,6 @@ namespace Unity.GraphToolkit.Graphity.Editor
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
             context.AddInputPort<AudioFrequency>(k_Frequency).WithDefaultValue(new AudioFrequency { Frequency = 440f }).Build();
-            context.AddInputPort<AudioAmplitude>(k_Amplitude).WithDefaultValue(new AudioAmplitude { Amplitude = 0.2f }).Build();
-
             context.AddOutputPort<AudioSignal>("Out").Build();
         }
 
@@ -76,7 +72,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
                 inputB = -1,
                 waveform = wave,
                 param0 = c.Resolve<AudioFrequency>(GetInputPortByName(k_Frequency)).Frequency,
-                param1 = c.Resolve<AudioAmplitude>(GetInputPortByName(k_Amplitude)).Amplitude,
+                param1 = -1,
             };
         }
     }

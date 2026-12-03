@@ -1,3 +1,4 @@
+using System.Collections;
 using Unity.Graphity.Editor.Model;
 using Unity.GraphToolkit.Editor;
 using System;
@@ -17,16 +18,12 @@ namespace Unity.GraphToolkit.Graphity.Editor
         // One colour per kind of value, used by every dial that shows it.
         public static readonly Color FrequencyColor = GraphityColors.Frequency; // same as the port colour
         public static readonly Color GainColor      = GraphityColors.Gain;
-        public static readonly Color AmplitudeColor = GraphityColors.Amplitude;
 
         public static AudioKnob BindFrequency(Node node, string portName, AudioKnob knob) =>
             Bind(node, portName, knob, (AudioFrequency f) => f.Frequency, v => new AudioFrequency { Frequency = v });
 
         public static AudioKnob BindGain(Node node, string portName, AudioKnob knob) =>
             Bind(node, portName, knob, (AudioGain g) => g.Gain, v => new AudioGain { Gain = v });
-
-        public static AudioKnob BindAmplitude(Node node, string portName, AudioKnob knob) =>
-            Bind(node, portName, knob, (AudioAmplitude a) => a.Amplitude, v => new AudioAmplitude { Amplitude = v });
 
         public static AudioKnob Bind<T>(Node node, string portName, AudioKnob knob, Func<T, float> read, Func<float, T> write)
         {
@@ -114,42 +111,20 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
     internal class OscillatorNodeView : NodeView<OscillatorNode>
     {
-        VisualElement m_Row; // Frequency and Amplitude side by side
+
+        AudioKnob m_Frequency;
 
         public override void OnViewBuilt()
         {
-            m_Row = new VisualElement { style = { flexDirection = FlexDirection.Row, justifyContent = Justify.SpaceAround } };
-            m_Row.Add(KnobBinding.BindFrequency(Node, OscillatorNode.k_Frequency,
-                AudioKnob.Logarithmic("Frequency", 20f, 20000f, 440f, KnobBinding.Hz, KnobBinding.ParseHz).WithColor(KnobBinding.FrequencyColor)));
-            // Amplitude is linear 0..1 (full scale); shown in dB like gain, so 1.0 = 0 dB.
-            m_Row.Add(KnobBinding.BindAmplitude(Node, OscillatorNode.k_Amplitude,
-                AudioKnob.Linear("Amplitude", 0f, 1f, 0.2f, KnobBinding.Db, KnobBinding.ParseDb).WithColor(KnobBinding.AmplitudeColor)));
-            View.Root.Add(m_Row);
-        }
-
-        // Graph Toolkit clears Root when a node comes back from being culled (scrolled off-screen).
-        public override void OnCullingChanged(bool cullingEnabled)
-        {
-            if (!cullingEnabled && m_Row != null)
-                View.Root.Add(m_Row);
-        }
-    }
-
-    internal class ClipPlayerNodeView : NodeView<ClipPlayerNode>
-    {
-        AudioKnob m_Gain;
-
-        public override void OnViewBuilt()
-        {
-            m_Gain = KnobBinding.BindGain(Node, ClipPlayerNode.k_Gain,
-                AudioKnob.Linear("Gain", 0f, 2f, 1f, KnobBinding.Db, KnobBinding.ParseDb).WithColor(KnobBinding.GainColor));
-            View.Root.Add(m_Gain);
+            m_Frequency = KnobBinding.BindFrequency(Node, OscillatorNode.k_Frequency,
+                AudioKnob.Logarithmic("Frequency", 20f, 20000f, 440f, KnobBinding.Hz, KnobBinding.ParseHz).WithColor(KnobBinding.FrequencyColor));
+            View.Root.Add(m_Frequency);
         }
 
         public override void OnCullingChanged(bool cullingEnabled)
         {
-            if (!cullingEnabled && m_Gain != null)
-                View.Root.Add(m_Gain);
+            if (!cullingEnabled && m_Frequency != null)
+                View.Root.Add(m_Frequency);
         }
     }
 
