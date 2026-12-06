@@ -11,5 +11,6 @@ namespace Unity.GraphToolkit.Graphity.Editor
         public static readonly Color Gain      = new(0.60f, 1.00f, 0.10f); // bright lime green
         //public static readonly Color Amplitude = new(0.03f, 1.00f, 0.82f); // cyan
         public static readonly Color Clip      = new(0.98f, 0.75f, 0.03f); // yellow
+        public static readonly Color Trigger   = new(1.00f, 1.00f, 1.00f); // white
     }
 }

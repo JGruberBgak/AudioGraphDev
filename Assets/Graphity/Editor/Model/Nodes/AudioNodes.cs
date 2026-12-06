@@ -9,7 +9,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
     // "this buffer feeds that one", evaluated every audio block.
 
     [Serializable]
-    internal class ClipPlayerNode : Node, IDspNode
+    internal class ClipPlayerNode : GraphityNode, IDspNode
     {
         const string k_Clip = "Clip";
         const string Out = "Out";
@@ -23,6 +23,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
+            AddInputOutputExecutionPorts(context);
             context.AddInputPort<AudioClip>(k_Clip).Build();
 
             // The custom-typed output: only AudioSignal inputs will accept this wire.
@@ -45,7 +46,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
     }
     
     [Serializable]
-    internal class OscillatorNode : Node, IDspNode
+    internal class OscillatorNode : GraphityNode, IDspNode
     {
         const string k_Waveform = "Waveform";
         internal const string k_Frequency = "Frequency";
@@ -58,6 +59,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
+            AddInputOutputExecutionPorts(context);
             context.AddInputPort<AudioFrequency>(k_Frequency).WithDefaultValue(new AudioFrequency { Frequency = 440f }).Build();
             context.AddOutputPort<AudioSignal>("Out").Build();
         }
@@ -78,7 +80,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
     }
 
     [Serializable]
-    internal class GainNode : Node, IDspNode
+    internal class GainNode : GraphityNode, IDspNode
     {
         const string k_In = "In";
         internal const string k_Gain = "Gain";
@@ -100,7 +102,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
     }
 
     [Serializable]
-    internal class MixNode : Node, IDspNode
+    internal class MixNode : GraphityNode, IDspNode
     {
         const string k_A = "A";
         const string k_B = "B";
@@ -131,7 +133,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
     /// whatever reaches it is what the AudioSource plays. Exactly one per graph.
     /// </summary>
     [Serializable]
-    internal class AudioOutputNode : Node, IDspNode
+    internal class AudioOutputNode : GraphityNode, IDspNode
     {
         public const string In = "In";
 

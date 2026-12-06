@@ -18,6 +18,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
             Register(typeof(AudioClip), (EditorGUIUtility.IconContent("AudioClip On Icon").image as Texture2D), GraphityColors.Clip);
 
             Register(typeof(AudioGain), (EditorGUIUtility.IconContent("AudioMixerController On Icon").image as Texture2D), GraphityColors.Gain);
+            Register(typeof(QueueTrigger), (EditorGUIUtility.IconContent("OnEnterTransition On@64").image as Texture2D), GraphityColors.Trigger);
             Register(typeof(AudioFrequency), (EditorGUIUtility.IconContent("AudioResource On Icon").image as Texture2D), GraphityColors.Frequency);
             //Register(typeof(AudioAmplitude), (EditorGUIUtility.IconContent("AudioMixerController On Icon").image as Texture2D), GraphityColors.Amplitude);
         }

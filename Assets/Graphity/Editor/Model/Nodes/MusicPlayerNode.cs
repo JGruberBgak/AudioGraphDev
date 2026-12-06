@@ -3,7 +3,7 @@ using Unity.GraphToolkit.Editor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Unity.GraphToolkit.Graphity.Editor
+namespace Graphity
 {
     [Serializable]
     internal class MusicPlayerNode : GraphityNode

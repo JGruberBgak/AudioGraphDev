@@ -1,4 +1,4 @@
-using System;
+/*using System;
 
 namespace Graphity
 {
@@ -24,3 +24,4 @@ namespace Graphity
     [Serializable] public struct AudioFrequency { public float Frequency; } // Hz
     //[Serializable] public struct AudioAmplitude { public float Amplitude; } // linear, 0..1
 }
+*/
