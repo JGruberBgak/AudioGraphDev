@@ -50,10 +50,10 @@ MonoBehaviour:
         m_LocalSubgraphs: []
         m_LastKnownBounds:
           serializedVersion: 2
-          x: -53
+          x: -55
           y: 35
-          width: 872
-          height: 546
+          width: 874
+          height: 570
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 9216288988972354169
@@ -264,9 +264,11 @@ MonoBehaviour:
           m_KeyList:
           - __option_Waveform
           - Frequency
+          - TriggerPort
           m_ValueList:
           - rid: 2350728432393388127
           - rid: 2350728435681722459
+          - rid: 2350728531895648256
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -307,7 +309,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: 79f8f6d3ef2e06eeaa9a49c234b3f589
         m_Version: 2
-        m_Position: {x: -48.990852, y: 307.4447}
+        m_Position: {x: -54.990852, y: 289.4447}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -317,9 +319,11 @@ MonoBehaviour:
           m_KeyList:
           - __option_Loop
           - Clip
+          - TriggerPort
           m_ValueList:
           - rid: 2350728432393388132
           - rid: 2350728432393388133
+          - rid: 2350728531895648257
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -423,9 +427,11 @@ MonoBehaviour:
           m_KeyList:
           - __option_Loop
           - Clip
+          - TriggerPort
           m_ValueList:
           - rid: 2350728435681722451
           - rid: 2350728435681722452
+          - rid: 2350728531895648258
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -603,3 +609,12 @@ MonoBehaviour:
           m_PortDirection: 1
           m_PortOrientation: 0
           m_Title: In
+    - rid: 2350728531895648256
+      type: {class: 'Constant`1[[Graphity.QueueTrigger, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data: {}
+    - rid: 2350728531895648257
+      type: {class: 'Constant`1[[Graphity.QueueTrigger, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data: {}
+    - rid: 2350728531895648258
+      type: {class: 'Constant`1[[Graphity.QueueTrigger, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data: {}
