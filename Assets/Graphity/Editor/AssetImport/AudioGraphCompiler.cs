@@ -28,7 +28,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
         readonly List<DspNodeDesc> m_Nodes = new();
         readonly List<string> m_NodeIds = new(); // parallel to m_Nodes: editor node ID of each compiled node
         readonly Dictionary<object, int> m_Indices = new();
-        readonly HashSet<object> m_InProgress = new();
+        readonly HashSet<object> m_InProgress = new(); // wtf is this? I know its to prevent feedback loops during compilation but huh?
 
         public AudioGraphCompiler(AssetImportContext ctx) => m_Ctx = ctx;
 
@@ -89,6 +89,9 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
         public float ResolveFloat(IPort port) => Resolve<float>(port);
 
+        /// <summary>
+        /// sumarizes nodes as an integer index as is used by inputA, inputB, param0, param1, resource, op, and waveform.
+        /// </summary>
         int CompileNode(object node)
         {
             if (m_Indices.TryGetValue(node, out var existing))

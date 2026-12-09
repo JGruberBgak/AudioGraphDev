@@ -8,8 +8,10 @@ using static UnityEngine.Audio.ProcessorInstance;
 
 namespace Graphity
 {
+    // This is a generator. It is the bulk of the complexity. 
+    // Currently using audio clips as a nested generator.
     /// <summary>
-    /// The runtime result of importing a .dsp graph. It's the main object of the .dsp asset,
+    /// Claude Summary: The runtime result of importing a .dsp graph. It's the main object of the .dsp asset,
     /// so you can drag the graph asset straight into an AudioSource's Generator field.
     ///
     /// One graph = one generator instance. The whole node graph runs inside a single
@@ -18,18 +20,19 @@ namespace Graphity
     /// </summary>
     public class GraphityAudioGraph : ScriptableObject, IAudioGenerator
     {
+        // declarations 
         [SerializeField] List<DspNodeDesc> m_Nodes = new();
 
         public IReadOnlyList<DspNodeDesc> Nodes => m_Nodes;
 
         public void SetNodes(List<DspNodeDesc> nodes) => m_Nodes = nodes;
 
+        [SerializeField] List<AudioClip> m_Clips = new();
+        public void SetClips(List<AudioClip> clips) => m_Clips = clips;
+
         public bool isFinite => false; //ClipPlayer != null && ((IAudioGenerator)ClipPlayer).isFinite;
         public bool isRealtime => false;
         public DiscreteTime? length => null;
-
-        [SerializeField] List<AudioClip> m_Clips = new();
-        public void SetClips(List<AudioClip> clips) => m_Clips = clips;
 
         // Live-update support. Filled by the importer.
         [SerializeField] string m_AssetGuid;
@@ -77,6 +80,7 @@ namespace Graphity
             return true;
         }
 
+        // finally made the instance
         public GeneratorInstance CreateInstance(
             ControlContext context,
             AudioFormat? nestedFormat,
@@ -103,6 +107,7 @@ namespace Graphity
             return instance;
         }
 
+        // this is my control.
         struct GraphControl : GeneratorInstance.IControl<GraphRealtime>
         {
             // Same native memory as GraphRealtime.m_Children (a NativeArray copy shares its buffer).
@@ -149,6 +154,12 @@ namespace Graphity
                     pipe.SendData(context, message.Get<ParamMessage>());
                     return Response.Handled;
                 }
+                /*if (message.Is<TriggerMessage>())
+                {
+
+                    // Handle the other message type here
+                    return Response.Handled;
+                }*/
                 return Response.Unhandled;
             }
 
@@ -181,6 +192,8 @@ namespace Graphity
             public long whenFrame;
         }
 
+
+        // This is my realtime.
         [BurstCompile(CompileSynchronously = true)]
         struct GraphRealtime : GeneratorInstance.IRealtime
         {
