@@ -30,5 +30,9 @@ namespace Graphity
         public float param1;
 
         public Waveform waveform;
+
+        // Bit t set = trigger t starts this node. 0 = no trigger wired: runs from the start.
+        // A ulong keeps the struct blittable; it caps a graph at 64 triggers.
+        public ulong startMask;
     }
 }

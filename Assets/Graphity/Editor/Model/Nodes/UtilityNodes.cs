@@ -11,6 +11,14 @@ namespace Unity.GraphToolkit.Graphity.Editor
     [Serializable]
     internal class TriggerOutput : GraphityNode
     {
+        internal const string k_Name = "Name";
+
+        // Game code finds the trigger by this name: graph.FindTrigger("Hit").
+        protected override void OnDefineOptions(IOptionDefinitionContext context)
+        {
+            context.AddOption<string>(k_Name).WithDisplayName("Name");
+        }
+
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
             context.AddOutputPort<QueueTrigger>(Trigger_Port)

@@ -43,6 +43,15 @@ namespace Graphity
         public IReadOnlyList<string> NodeIds => m_NodeIds;
         public int FindNode(string nodeId) => m_NodeIds.IndexOf(nodeId);
 
+        // Trigger names by ID, filled by the importer. IDs are bits in DspNodeDesc.startMask.
+        [SerializeField] List<string> m_TriggerNames = new();
+        [SerializeField] List<string> m_TriggerNodeIds = new(); // parallel: editor node ID of each TriggerOutput
+        public void SetTriggers(List<string> names, List<string> nodeIds) { m_TriggerNames = names; m_TriggerNodeIds = nodeIds; }
+        public IReadOnlyList<string> TriggerNames => m_TriggerNames;
+        public IReadOnlyList<string> TriggerNodeIds => m_TriggerNodeIds;
+        /// Trigger ID for a TriggerOutput node's Name, or -1.
+        public int FindTrigger(string name) => m_TriggerNames.IndexOf(name);
+
         /// A playing instance, plus the node IDs it was compiled with (so an editor can map nodes to indices
         /// even after the asset has been re-imported with a different layout).
         public readonly struct LiveInstance
@@ -51,7 +60,13 @@ namespace Graphity
             // type, and there's no conversion back. A GeneratorInstance converts to it implicitly.
             public readonly ProcessorInstance handle;
             public readonly string[] nodeIds;
-            public LiveInstance(ProcessorInstance handle, string[] nodeIds) { this.handle = handle; this.nodeIds = nodeIds; }
+            public readonly string[] triggerNodeIds; // index = trigger ID, so an editor button can find its trigger
+            public LiveInstance(ProcessorInstance handle, string[] nodeIds, string[] triggerNodeIds = null)
+            {
+                this.handle = handle;
+                this.nodeIds = nodeIds;
+                this.triggerNodeIds = triggerNodeIds ?? System.Array.Empty<string>();
+            }
         }
 
         // Keyed by asset GUID, not by this object: re-importing replaces the object while instances keep playing.
@@ -81,6 +96,19 @@ namespace Graphity
         }
 
         // finally made the instance
+        /// Fire a trigger on a playing instance, sample-accurately at `when` (this instance's playback time),
+        /// or at the start of the next block if null. Main thread only. Returns false if the instance is gone.
+        public static bool Trigger(ProcessorInstance instance, int trigger, DiscreteTime? when = null)
+        {
+            var context = ControlContext.builtIn;
+            if (trigger < 0 || !context.Exists(instance))
+                return false;
+
+            var message = new TriggerMessage { trigger = trigger, when = when };
+            context.SendMessage(instance, ref message);
+            return true;
+        }
+
         public GeneratorInstance CreateInstance(
             ControlContext context,
             AudioFormat? nestedFormat,
@@ -101,7 +129,7 @@ namespace Graphity
             {
                 if (!s_Live.TryGetValue(m_AssetGuid, out var list))
                     s_Live[m_AssetGuid] = list = new List<LiveInstance>();
-                list.Add(new LiveInstance(instance, m_NodeIds.ToArray()));
+                list.Add(new LiveInstance(instance, m_NodeIds.ToArray(), m_TriggerNodeIds.ToArray()));
             }
 
             return instance;
@@ -154,12 +182,11 @@ namespace Graphity
                     pipe.SendData(context, message.Get<ParamMessage>());
                     return Response.Handled;
                 }
-                /*if (message.Is<TriggerMessage>())
+                if (message.Is<TriggerMessage>())
                 {
-
-                    // Handle the other message type here
+                    pipe.SendData(context, message.Get<TriggerMessage>());
                     return Response.Handled;
-                }*/
+                }
                 return Response.Unhandled;
             }
 
@@ -194,6 +221,13 @@ namespace Graphity
 
 
         // This is my realtime.
+        /// A trigger waiting for its frame.
+        struct PendingTrigger
+        {
+            public int trigger;
+            public long whenFrame;
+        }
+
         [BurstCompile(CompileSynchronously = true)]
         struct GraphRealtime : GeneratorInstance.IRealtime
         {
@@ -210,6 +244,8 @@ namespace Graphity
             NativeArray<float> m_ClipScratch;          // k_MaxChannels * k_BlockSize, multichannel clip audio before downmix
             NativeArray<ParamRamp> m_Ramps;            // nodeCount * k_ParamSlots, live parameter values
             FixedList512Bytes<PendingParam> m_Pending; // scheduled changes, ~20 max; allocation-free
+            NativeArray<bool> m_Active;                // per node; false = silent until one of its triggers fires
+            FixedList512Bytes<PendingTrigger> m_PendingTriggers; // scheduled triggers, ~30 max; allocation-free
             long m_Position;                           // frames rendered since this instance started (the clock `when` uses)
             const int k_ParamSlots = 2;
 
@@ -232,10 +268,12 @@ namespace Graphity
                     m_Children = new NativeArray<GeneratorInstance>(count, Allocator.Persistent),
                     m_ClipScratch = new NativeArray<float>(k_MaxChannels * k_BlockSize, Allocator.Persistent),
                     m_Ramps = new NativeArray<ParamRamp>(count * k_ParamSlots, Allocator.Persistent),
+                    m_Active = new NativeArray<bool>(count, Allocator.Persistent),
                 };
                 for (var i = 0; i < count; i++)
                 {
                     rt.m_Nodes[i] = nodes[i];
+                    rt.m_Active[i] = nodes[i].startMask == 0UL;
                     rt.m_Ramps[i * k_ParamSlots + 0] = new ParamRamp { current = nodes[i].param0, target = nodes[i].param0 };
                     rt.m_Ramps[i * k_ParamSlots + 1] = new ParamRamp { current = nodes[i].param1, target = nodes[i].param1 };
                 }
@@ -250,12 +288,29 @@ namespace Graphity
                 if (m_Children.IsCreated) m_Children.Dispose();
                 if (m_ClipScratch.IsCreated) m_ClipScratch.Dispose();
                 if (m_Ramps.IsCreated) m_Ramps.Dispose();
+                if (m_Active.IsCreated) m_Active.Dispose();
             }
 
             public void Update(UpdatedDataContext context, Pipe pipe)
             {
                 foreach (var element in pipe.GetAvailableData(context))
                 {
+                    if (element.TryGetData(out TriggerMessage trig))
+                    {
+                        if (trig.trigger < 0 || trig.trigger >= 64)
+                            continue;
+                        // Immediate, or the queue is full: fire now (this runs between blocks, so "now" = next block start).
+                        if (!trig.when.HasValue || m_PendingTriggers.Length == m_PendingTriggers.Capacity)
+                            Fire(trig.trigger);
+                        else
+                            m_PendingTriggers.Add(new PendingTrigger
+                            {
+                                trigger = trig.trigger,
+                                whenFrame = (long)((double)trig.when.Value * sampleRate),
+                            });
+                        continue;
+                    }
+
                     if (!element.TryGetData(out ParamMessage msg))
                         continue;
                     if (msg.node < 0 || msg.node >= m_Nodes.Length || msg.slot < 0 || msg.slot >= k_ParamSlots)
@@ -318,13 +373,45 @@ namespace Graphity
                 }
             }
 
-            /// Shrink a segment so it ends exactly where the next scheduled change is due.
+            /// Start every node listening to this trigger. A restarted oscillator begins at phase 0.
+            void Fire(int trigger)
+            {
+                var bit = 1UL << trigger;
+                for (var n = 0; n < m_Nodes.Length; n++)
+                {
+                    if ((m_Nodes[n].startMask & bit) == 0UL) continue;
+                    m_Active[n] = true;
+                    m_Phase[n] = 0f;
+                }
+            }
+
+            void ApplyDueTriggers()
+            {
+                var i = 0;
+                while (i < m_PendingTriggers.Length)
+                {
+                    var t = m_PendingTriggers[i];
+                    if (t.whenFrame <= m_Position)
+                    {
+                        Fire(t.trigger); // a time already past fires at the start of this segment
+                        m_PendingTriggers.RemoveAt(i);
+                    }
+                    else i++;
+                }
+            }
+
+            /// Shrink a segment so it ends exactly where the next scheduled change or trigger is due.
             int FramesUntilNextParam(int max)
             {
                 var frames = max;
                 for (var i = 0; i < m_Pending.Length; i++)
                 {
                     var offset = m_Pending[i].whenFrame - m_Position;
+                    if (offset > 0 && offset < frames) frames = (int)offset;
+                }
+                for (var i = 0; i < m_PendingTriggers.Length; i++)
+                {
+                    var offset = m_PendingTriggers[i].whenFrame - m_Position;
                     if (offset > 0 && offset < frames) frames = (int)offset;
                 }
                 return frames;
@@ -352,6 +439,7 @@ namespace Graphity
                 while (offset < total)
                 {
                     ApplyDueParams();
+                    ApplyDueTriggers();
                     var frames = FramesUntilNextParam(Mathf.Min(k_BlockSize, total - offset));
 
                     for (var i = 0; i < nodeCount; i++)
@@ -377,6 +465,15 @@ namespace Graphity
             {
                 var n = m_Nodes[index];
                 var dst = index * k_BlockSize;
+
+                // Not triggered yet: silent, and a clip's child isn't processed, so it starts from the top on the first fire.
+                // TODO: firing again while a clip plays doesn't rewind it (oscillators do reset phase); that needs the
+                // child generator restarted from the control side.
+                if (!m_Active[index])
+                {
+                    for (var f = 0; f < frames; f++) m_Buffers[dst + f] = 0f;
+                    return;
+                }
 
                 switch (n.op)
                 {

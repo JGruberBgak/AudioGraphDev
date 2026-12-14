@@ -19,15 +19,35 @@ namespace Unity.GraphToolkit.Graphity.Editor
     {
         const float k_EditorRampSeconds = 0.01f; // 10 ms glide, enough to hide zipper noise
 
-        public static void Push(AudioDesignerGraph graph)
+        /// Every playing instance of this graph: the toolbar preview, Play mode, or Scene view audio.
+        static IReadOnlyList<GraphityAudioGraph.LiveInstance> GetLive(AudioDesignerGraph graph)
         {
             var path = GraphDatabase.GetGraphAssetPath(graph);
             if (string.IsNullOrEmpty(path))
-                return;
+                return System.Array.Empty<GraphityAudioGraph.LiveInstance>();
 
             var live = GraphityAudioGraph.GetLiveInstances(AssetDatabase.AssetPathToGUID(path));
-            if (live.Count == 0)
-                live = FindPlayingSources(path);
+            return live.Count > 0 ? live : FindPlayingSources(path);
+        }
+
+        /// Fires the trigger that came from this TriggerOutput node on every playing instance.
+        /// Matched by node ID, because trigger IDs can differ between instances compiled at different times.
+        /// Returns how many instances it reached.
+        public static int FireTrigger(AudioDesignerGraph graph, string triggerNodeId)
+        {
+            var fired = 0;
+            foreach (var instance in GetLive(graph))
+            {
+                var id = Array.IndexOf(instance.triggerNodeIds, triggerNodeId);
+                if (id >= 0 && GraphityAudioGraph.Trigger(instance.handle, id))
+                    fired++;
+            }
+            return fired;
+        }
+
+        public static void Push(AudioDesignerGraph graph)
+        {
+            var live = GetLive(graph);
             if (live.Count == 0)
                 return;
 
@@ -72,7 +92,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
                 var handle = source.generatorInstance;
                 if (context.Exists(handle))
-                    result.Add(new GraphityAudioGraph.LiveInstance(handle, asset.NodeIds.ToArray()));
+                    result.Add(new GraphityAudioGraph.LiveInstance(handle, asset.NodeIds.ToArray(), asset.TriggerNodeIds.ToArray()));
             }
             return result;
         }

@@ -36,7 +36,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
             runtime.hideFlags = HideFlags.HideAndDontSave;
             runtime.SetAssetGuid(AssetDatabase.AssetPathToGUID(GraphDatabase.GetGraphAssetPath(graph))); // so LiveLink finds it
             var c = Compile(graph);
-            if (c != null) { runtime.SetNodes(c.Result); runtime.SetClips(c.Clips); runtime.SetNodeIds(c.NodeIds); }
+            if (c != null) { runtime.SetNodes(c.Result); runtime.SetClips(c.Clips); runtime.SetNodeIds(c.NodeIds); runtime.SetTriggers(c.TriggerNames, c.TriggerNodeIds); }
 
             s_Graph = graph;
             s_Key = Key(c);
@@ -74,7 +74,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
         }
 
         static string Key(AudioGraphCompiler c) => c == null ? "" :
-            string.Join(";", c.Result.Select((n, i) => $"{c.NodeIds[i]}:{n.op},{n.inputA},{n.inputB},{n.waveform},{n.resource}")) +
+            string.Join(";", c.Result.Select((n, i) => $"{c.NodeIds[i]}:{n.op},{n.inputA},{n.inputB},{n.waveform},{n.resource},{n.startMask}")) +
             "|" + string.Join(",", c.Clips.Select(clip => clip != null ? clip.GetHashCode() : 0));
     }
 

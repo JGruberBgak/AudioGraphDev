@@ -89,6 +89,58 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
         public float ResolveFloat(IPort port) => Resolve<float>(port);
 
+        // ---- Triggers ----
+        // Each TriggerOutput node reached from a Play input gets an ID (its bit in DspNodeDesc.startMask).
+        // "On Play" outputs of other nodes are resolved here at compile time: a node wired to A's On Play
+        // gets A's mask, so both start on the same frame with no work on the audio thread.
+        const int k_MaxTriggers = 64;
+        readonly Dictionary<object, int> m_TriggerIds = new();
+        readonly List<string> m_TriggerNames = new();
+        public List<string> TriggerNames => m_TriggerNames;
+        readonly List<string> m_TriggerNodeIds = new(); // parallel: editor node ID of each TriggerOutput
+        public List<string> TriggerNodeIds => m_TriggerNodeIds;
+
+        ulong StartMaskOf(Node node, int depth = 0)
+        {
+            if (depth > 32)
+            {
+                m_Ctx?.LogImportError($"Trigger wires loop back on themselves at {node.GetType().Name}.");
+                return 0UL;
+            }
+
+            // One wire per Play input for now (FirstConnectedPort); the mask is ready for more.
+            var source = node.GetInputPortByName(GraphityNode.Trigger_Port)?.FirstConnectedPort?.GetNode();
+            switch (source)
+            {
+                case TriggerOutput t:
+                    var id = TriggerIdOf(t);
+                    return id < 0 ? 0UL : 1UL << id;
+                case GraphityNode upstream:
+                    return StartMaskOf(upstream, depth + 1);
+                default:
+                    return 0UL; // nothing wired: always on
+            }
+        }
+
+        int TriggerIdOf(TriggerOutput t)
+        {
+            if (m_TriggerIds.TryGetValue(t, out var id))
+                return id;
+            if (m_TriggerNames.Count >= k_MaxTriggers)
+            {
+                m_Ctx?.LogImportError($"More than {k_MaxTriggers} triggers in one graph; extra ones are ignored.");
+                return -1;
+            }
+
+            string name = null;
+            t.GetNodeOptionByName(TriggerOutput.k_Name)?.TryGetValue(out name);
+            id = m_TriggerNames.Count;
+            m_TriggerNames.Add(string.IsNullOrEmpty(name) ? $"Trigger {id}" : name);
+            m_TriggerNodeIds.Add(t.ID.ToString());
+            m_TriggerIds[t] = id;
+            return id;
+        }
+
         /// <summary>
         /// sumarizes nodes as an integer index as is used by inputA, inputB, param0, param1, resource, op, and waveform.
         /// </summary>
@@ -111,6 +163,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
             }
 
             var desc = dsp.Compile(this); // compiles inputs first
+            desc.startMask = node is Node trig ? StartMaskOf(trig) : 0UL;
             m_InProgress.Remove(node);
 
             var index = m_Nodes.Count;

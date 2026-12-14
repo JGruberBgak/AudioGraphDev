@@ -147,6 +147,34 @@ namespace Unity.GraphToolkit.Graphity.Editor
         }
     }
 
+    /// A Fire button on the trigger node: fires it on whatever is playing this graph
+    /// (the toolbar preview, Play mode, or Scene view audio).
+    internal class TriggerOutputNodeView : NodeView<TriggerOutput>
+    {
+        Button m_Fire;
+
+        public override void OnViewBuilt()
+        {
+            m_Fire = new Button(Fire) { text = "\u25B6 Fire", tooltip = "Fire this trigger on the playing graph" };
+            View.Root.Add(m_Fire);
+        }
+
+        void Fire()
+        {
+            if (Node.Graph is not AudioDesignerGraph graph)
+                return;
+            if (GraphityLiveLink.FireTrigger(graph, Node.ID.ToString()) == 0)
+                Debug.Log("Graphity: nothing to fire. Press Play in the graph toolbar (or enter Play mode), " +
+                          "and wire this trigger into a node's Play input.");
+        }
+
+        public override void OnCullingChanged(bool cullingEnabled)
+        {
+            if (!cullingEnabled && m_Fire != null)
+                View.Root.Add(m_Fire);
+        }
+    }
+
     internal class GainNodeView : NodeView<GainNode>
     {
         AudioKnob m_Gain;
