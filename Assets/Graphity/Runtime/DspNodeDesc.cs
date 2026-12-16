@@ -32,6 +32,9 @@ namespace Graphity
 
         public Waveform waveform;
 
+        // ClipPlayer: when the clip runs out, seek back to its start and keep playing (the node's Loop input).
+        public bool loop;
+
         // Trigger routing (see Routing.cs). Idle = something is wired to Play, so it waits to be started;
         // Playing = nothing wired, runs from the first frame.
         public NodeState initialState;

@@ -108,7 +108,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
         }
 
         static string Key(AudioGraphCompiler c) => c == null ? "" :
-            string.Join(";", c.Result.Select((n, i) => $"{c.NodeIds[i]}:{n.op},{n.inputA},{n.inputB},{n.waveform},{n.resource},{n.initialState}")) +
+            string.Join(";", c.Result.Select((n, i) => $"{c.NodeIds[i]}:{n.op},{n.inputA},{n.inputB},{n.waveform},{n.resource},{n.initialState},{n.loop}")) +
             "|" + string.Join(",", c.Routes.Select(r => $"{r.target}:{r.action}")) +
             "|" + string.Join(",", c.TriggerRoutes.Select(r => $"{r.first}+{r.count}")) + $"|onplay:{c.OnPlayTrigger}" +
             "|" + string.Join(",", c.Clips.Select(clip => clip != null ? clip.GetHashCode() : 0)) +

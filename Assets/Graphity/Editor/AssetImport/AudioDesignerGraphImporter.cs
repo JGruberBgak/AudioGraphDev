@@ -15,7 +15,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
     /// asset onto an AudioSource's Generator field plays it.
     /// Bump the version number whenever DspNodeDesc or the compile logic changes.
     /// </summary>
-    [ScriptedImporter(17, AudioDesignerGraph.AssetExtension)]
+    [ScriptedImporter(18, AudioDesignerGraph.AssetExtension)]
     internal class AudioDesignerGraphImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)

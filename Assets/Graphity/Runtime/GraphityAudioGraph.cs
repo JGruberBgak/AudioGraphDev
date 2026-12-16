@@ -364,7 +364,8 @@ namespace Graphity
             NativeArray<float> m_Phase;   // per-node oscillator state
             NativeArray<float> m_Buffers; // nodeCount * k_BlockSize, mono, one slice per node
             NativeArray<GeneratorInstance> m_Children; // per node; default unless the node is a ClipPlayer
-            NativeArray<float> m_ClipScratch;          // k_MaxChannels * k_BlockSize, multichannel clip audio before downmix
+            NativeArray<float> m_ClipScratch;          // 2 * k_MaxChannels * k_BlockSize: multichannel clip audio before downmix,
+                                                       // then room for a looping clip's wrapped-around tail
             NativeArray<ParamRamp> m_Ramps;            // nodeCount * k_ParamSlots, live parameter values
             FixedList512Bytes<PendingParam> m_Pending; // scheduled changes, ~20 max; allocation-free
             NativeArray<NodeState> m_State;            // per node; Idle = silent until a route starts it
@@ -415,7 +416,7 @@ namespace Graphity
                     m_Phase = new NativeArray<float>(count, Allocator.Persistent),
                     m_Buffers = new NativeArray<float>(count * k_BlockSize, Allocator.Persistent),
                     m_Children = new NativeArray<GeneratorInstance>(count, Allocator.Persistent),
-                    m_ClipScratch = new NativeArray<float>(k_MaxChannels * k_BlockSize, Allocator.Persistent),
+                    m_ClipScratch = new NativeArray<float>(2 * k_MaxChannels * k_BlockSize, Allocator.Persistent),
                     m_Ramps = new NativeArray<ParamRamp>(count * k_ParamSlots, Allocator.Persistent),
                     m_State = new NativeArray<NodeState>(count, Allocator.Persistent),
                     m_Restart = new NativeArray<bool>(count, Allocator.Persistent),
@@ -773,6 +774,35 @@ namespace Graphity
 
             float Read(int node, int frame) => node < 0 ? 0f : m_Buffers[node * k_BlockSize + frame];
 
+            /// A looping clip ran out partway through this segment, after `written` frames. Seeks it back to its start
+            /// and renders the rest of the segment from there into the second half of m_ClipScratch, copying it in after
+            /// what's already in `scratch`, so the loop point has no gap. Repeats if the clip is shorter than a segment.
+            void LoopClip(in RealtimeContext context, GeneratorInstance child, ChannelBuffer scratch,
+                          GeneratorInstance.Arguments args, int channels, int frames, int written)
+            {
+                const int k_MaxWraps = 8; // enough for a clip down to 1/8 of a segment (32 samples); a shorter one leaves a gap rather than spinning
+                for (var wrap = 0; wrap < k_MaxWraps; wrap++)
+                {
+                    var seek = new SeekMessage(DiscreteTime.Zero, null);
+                    context.SendMessage(child, ref seek);  // handled immediately on this thread, like the retrigger seek
+                    if (written >= frames)
+                        return;                            // ended exactly on the segment's last frame: the next one starts at 0
+
+                    var rest = frames - written;
+                    var tail = new ChannelBuffer(m_ClipScratch.AsSpan().Slice(k_MaxChannels * k_BlockSize, channels * rest), channels);
+                    tail.Clear();
+                    var result = context.Process(child, tail, args);
+                    var got = result.processedFrames;
+                    for (var f = 0; f < got; f++)
+                        for (var ch = 0; ch < channels; ch++)
+                            scratch[ch, written + f] = tail[ch, f];
+                    written += got;
+
+                    if (!result.isFinished())
+                        return;                            // still playing: this segment is full
+                }
+            }
+
             void RunNode(in RealtimeContext context, GeneratorInstance.Arguments args, int channelCount, int index, int frames)
             {
                 var n = m_Nodes[index];
@@ -808,7 +838,9 @@ namespace Graphity
                         var channels = channelCount; // the outer buffer's channel count; the child was configured with the same format
                         var scratch = new ChannelBuffer(m_ClipScratch.AsSpan().Slice(0, channels * frames), channels);
                         scratch.Clear();
-                        context.Process(child, scratch, args);   // child writes up to `frames` frames; a finished clip leaves zeros
+                        var result = context.Process(child, scratch, args); // child writes up to `frames` frames; a finished clip leaves zeros
+                        if (n.loop && result.isFinished())
+                            LoopClip(in context, child, scratch, args, channels, frames, result.processedFrames);
 
                         for (var f = 0; f < frames; f++)
                         {

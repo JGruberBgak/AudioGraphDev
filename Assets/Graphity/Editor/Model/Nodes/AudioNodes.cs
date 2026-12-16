@@ -15,16 +15,12 @@ namespace Unity.GraphToolkit.Graphity.Editor
         const string Out = "Out";
         const string k_Loop = "Loop";
 
-
-        protected override void OnDefineOptions(IOptionDefinitionContext context)
-        {
-            context.AddOption<bool>(k_Loop).WithDisplayName("Loop");
-        }
-
         protected override void OnDefinePorts(IPortDefinitionContext context)
         {
             AddInputOutputExecutionPorts(context);
             context.AddInputPort<AudioClip>(k_Clip).Build();
+            // A value input rather than an option: tick it on the node, or wire a bool constant/variable into it.
+            context.AddInputPort<bool>(k_Loop).WithDefaultValue(false).Build();
 
             // The custom-typed output: only AudioSignal inputs will accept this wire.
             context.AddOutputPort<AudioSignal>(Out).Build(); // polymorphic port for mono and stereo later 
@@ -41,6 +37,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
             resource = c.AddClip(c.ResolveObject<AudioClip>(GetInputPortByName(k_Clip))), //CompileAudioInput(GetInputPortByName(k_Clip))
             param0 = -1, //c.Resolve<AudioGain>(GetInputPortByName(k_Gain)).Gain,
             param1 = -1,
+            loop = c.Resolve<bool>(GetInputPortByName(k_Loop)), // the ticked box, or a wired bool constant/variable
         };
         
     }
