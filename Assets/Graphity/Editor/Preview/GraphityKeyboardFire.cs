@@ -92,11 +92,14 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
         /// UI Toolkit reports KeyCode; Key Trigger nodes store Input System's Key. Most names match;
         /// the rest are mapped here. Anything unmapped returns Key.None (ignored).
+        /// Careful with ranges: KeyCode runs Alpha0..Alpha9, but Input System's Key runs Digit1..Digit9 then Digit0
+        /// (keyboard order), so 0 is mapped on its own. Numpad0..Numpad9 are in order in both.
         internal static Key ToInputSystemKey(KeyCode code)
         {
             switch (code)
             {
-                case >= KeyCode.Alpha0 and <= KeyCode.Alpha9: return Key.Digit0 + (code - KeyCode.Alpha0);
+                case KeyCode.Alpha0: return Key.Digit0;
+                case >= KeyCode.Alpha1 and <= KeyCode.Alpha9: return Key.Digit1 + (code - KeyCode.Alpha1);
                 case >= KeyCode.Keypad0 and <= KeyCode.Keypad9: return Key.Numpad0 + (code - KeyCode.Keypad0);
                 case KeyCode.Return: return Key.Enter;
                 case KeyCode.KeypadEnter: return Key.NumpadEnter;

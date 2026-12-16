@@ -30,12 +30,16 @@ namespace Graphity
         Start, // (re)start: oscillator to phase 0, clip to its first sample, Log node logs
     }
 
-    /// One wire's worth of behaviour: do `action` to node `target`.
+    /// One wire's worth of behaviour: do `action` to node `target`. A Clip Player started through a TriggerVariable
+    /// that's also wired into its Index gets that TriggerVariable's value with the start (setsIndex/index), so the
+    /// trigger that fired picks the clip.
     [Serializable]
     public struct Route
     {
         public int target;        // index into the compiled node list
         public NodeAction action;
+        public bool setsIndex;    // Start on a Clip Player: set its Index to `index` first
+        public int index;
     }
 
     /// A source's routes: GraphityAudioGraph's route list, [first, first + count).

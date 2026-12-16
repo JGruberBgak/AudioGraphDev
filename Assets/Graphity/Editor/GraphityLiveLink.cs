@@ -72,6 +72,15 @@ namespace Unity.GraphToolkit.Graphity.Editor
                     var desc = compiler.Result[i];
                     GraphityAudioGraph.SetParameter(instance.handle, index, 0, desc.param0, k_EditorRampSeconds);
                     GraphityAudioGraph.SetParameter(instance.handle, index, 1, desc.param1, k_EditorRampSeconds);
+                    if (desc.op == DspOp.ClipPlayer)
+                    {
+                        // Settings, not levels: no glide. Used from the clip's next retrigger or loop point; never a restart.
+                        GraphityAudioGraph.SetParameter(instance.handle, index, ParamMessage.FadeInSlot, desc.fadeIn, 0f);
+                        GraphityAudioGraph.SetParameter(instance.handle, index, ParamMessage.FadeOutSlot, desc.fadeOut, 0f);
+                        GraphityAudioGraph.SetParameter(instance.handle, index, ParamMessage.LoopSlot, desc.loop ? 1f : 0f, 0f);
+                        GraphityAudioGraph.SetParameter(instance.handle, index, ParamMessage.IndexSlot, desc.clipIndex, 0f);
+                        GraphityAudioGraph.SetParameter(instance.handle, index, ParamMessage.SeekToMetricSlot, desc.seekToMetric ? 1f : 0f, 0f);
+                    }
                 }
                 // Tempo glides nowhere: the clock re-anchors on the next block, keeping its beat position.
                 GraphityAudioGraph.SetTempo(instance.handle, compiler.Transport.bpm, compiler.Transport.beatsPerBar);

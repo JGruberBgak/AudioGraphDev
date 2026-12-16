@@ -18,7 +18,7 @@ namespace Graphity
     public struct DspNodeDesc
     {
         public DspOp op;
-        public int resource; // ClipPlayer: what index into GraphityAudioGraph's clip list, -1 = none
+        public int resource; // ClipPlayer: its first clip in GraphityAudioGraph's clip list (it owns clipCount in a row)
         public int inputA;
         public int inputB;
 
@@ -32,8 +32,16 @@ namespace Graphity
 
         public Waveform waveform;
 
-        // ClipPlayer: when the clip runs out, seek back to its start and keep playing (the node's Loop input).
+        // ClipPlayer: when the clip runs out, start again from its first sample (the node's Loop input).
         public bool loop;
+        // ClipPlayer: how many clips it holds, and which one plays (its Index input; wraps around, read on each pass).
+        public int clipCount;
+        public int clipIndex;
+        // ClipPlayer: crossfade lengths in seconds, used on every retrigger and loop (the node's Fade In / Fade Out inputs).
+        public float fadeIn;
+        public float fadeOut;
+        // ClipPlayer: start mid-clip, where it would be had it started on beat 0 and looped since (the Seek to Metric input).
+        public bool seekToMetric;
 
         // Trigger routing (see Routing.cs). Idle = something is wired to Play, so it waits to be started;
         // Playing = nothing wired, runs from the first frame.

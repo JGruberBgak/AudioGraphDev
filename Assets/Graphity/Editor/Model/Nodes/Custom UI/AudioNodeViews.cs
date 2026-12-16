@@ -215,6 +215,54 @@ namespace Unity.GraphToolkit.Graphity.Editor
         }
     }
 
+    /// Shows the Clip Player's Fade In / Fade Out inputs only while they do something: when Loop is ticked, or wired
+    /// (a wired Loop may be on at runtime). A fade input with a wire into it always stays, so the wire has an end.
+    internal class ClipPlayerNodeView : NodeView<ClipPlayerNode>
+    {
+        const long k_SyncIntervalMs = 200; // same polling as the knobs: Graph Toolkit gives views no port-value event
+
+        public override void OnViewBuilt()
+        {
+            // Follows the Loop box as it's ticked, undone or wired. Paused by UI Toolkit while the node is off screen.
+            View.Root.schedule.Execute(SyncFades).Every(k_SyncIntervalMs);
+            SyncFades();
+        }
+
+        /// Shows or hides the two fade rows to match the Loop input.
+        void SyncFades()
+        {
+            var loop = Node.GetInputPortByName(ClipPlayerNode.k_Loop);
+            if (loop == null) return;
+            var on = loop.IsConnected || (loop.TryGetValue(out bool ticked) && ticked);
+            SetPortVisible(ClipPlayerNode.k_FadeIn, on);
+            SetPortVisible(ClipPlayerNode.k_FadeOut, on);
+        }
+
+        /// Hides or shows one input port's whole row (connector, label and field), unless a wire is plugged into it.
+        /// UNDOCUMENTED: finds the row the same way KnobBinding.HideBuiltInField does (Graph Toolkit 0.6.7 layout:
+        /// "ge-node" > "ge-port" with a Label named "label" holding the port's display name). Re-applied on every sync,
+        /// since Graph Toolkit can rebuild port UI; if the layout changes, the rows simply stay visible.
+        void SetPortVisible(string portName, bool visible)
+        {
+            var port = Node.GetInputPortByName(portName);
+            if (port == null) return;
+            var display = visible || port.IsConnected ? DisplayStyle.Flex : DisplayStyle.None;
+
+            VisualElement nodeElement = View.Root;
+            while (nodeElement != null && !nodeElement.ClassListContains("ge-node"))
+                nodeElement = nodeElement.parent;
+            if (nodeElement == null)
+                return; // not attached yet; the next sync will catch it
+
+            nodeElement.Query<VisualElement>(className: "ge-port").ForEach(portElement =>
+            {
+                var label = portElement.Q<Label>("label");
+                if (label != null && label.text == port.DisplayName)
+                    portElement.style.display = display;
+            });
+        }
+    }
+
     internal class GainNodeView : NodeView<GainNode>
     {
         AudioKnob m_Gain;

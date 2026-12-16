@@ -108,12 +108,12 @@ namespace Unity.GraphToolkit.Graphity.Editor
         }
 
         static string Key(AudioGraphCompiler c) => c == null ? "" :
-            string.Join(";", c.Result.Select((n, i) => $"{c.NodeIds[i]}:{n.op},{n.inputA},{n.inputB},{n.waveform},{n.resource},{n.initialState},{n.loop}")) +
-            "|" + string.Join(",", c.Routes.Select(r => $"{r.target}:{r.action}")) +
+            string.Join(";", c.Result.Select((n, i) => $"{c.NodeIds[i]}:{n.op},{n.inputA},{n.inputB},{n.waveform},{n.resource},{n.clipCount},{n.initialState}")) +
+            "|" + string.Join(",", c.Routes.Select(r => $"{r.target}:{r.action}:{(r.setsIndex ? r.index.ToString() : "-")}")) +
             "|" + string.Join(",", c.TriggerRoutes.Select(r => $"{r.first}+{r.count}")) + $"|onplay:{c.OnPlayTrigger}" +
             "|" + string.Join(",", c.Clips.Select(clip => clip != null ? clip.GetHashCode() : 0)) +
             "|" + string.Join(",", c.TriggerQuantize) + "|" + string.Join(",", c.TriggerKeys) +
-            "|" + string.Join("\u001f", c.Messages); // tempo isn't in the key: it's pushed live
+            "|" + string.Join("\u001f", c.Messages); // tempo, clip loop, index and fades aren't in the key: they're pushed live (GraphityLiveLink)
     }
 
     /// Graph Toolkit can't centre toolbar elements, so this one stays hidden and moves its Play toggle into the
@@ -126,12 +126,17 @@ namespace Unity.GraphToolkit.Graphity.Editor
         readonly EditorToolbarToggle m_Toggle = new() { text = "Play" };
         readonly VisualElement m_Bar = new();      // what gets centred: Play toggle + transport
         readonly Label m_Position = new("–.–");    // bar.beat of the toolbar preview
-        // Minimal tempo control: a hairline slider plus its value. Drag = live re-time of everything playing.
+        // Minimal tempo control: a hairline slider plus a box to type the value. Drag = live re-time of everything playing.
         const float k_SliderMin = 40f, k_SliderMax = 240f;
         readonly Slider m_Bpm = new(k_SliderMin, k_SliderMax)
             { tooltip = "Tempo. Drag, or scroll for ±1 BPM. Quantized triggers snap to it; playing audio follows live." };
-        readonly Label m_BpmText = new();
+        // Typed tempo: delayed, so it applies on Enter or when the box loses focus (not on every keystroke). It takes the
+        // graph's full range (TransportSettings.k_MinBpm..k_MaxBpm) and decimals; the slider just pins at its end beyond 40-240.
+        readonly FloatField m_BpmField = new()
+            { isDelayed = true, formatString = "0.##", tooltip = "Type a tempo and press Enter (1-999 BPM, decimals allowed)." };
+        readonly Label m_BpmUnit = new("bpm");
         bool m_Dragging;
+        bool m_Typing; // the BPM box has focus: Refresh leaves its text alone so it doesn't overwrite what's being typed
         AudioDesignerGraph m_Graph;
         GraphityKeyboardFire m_Keys; // Key Trigger nodes fire from the keyboard while this window has focus
 
@@ -153,14 +158,12 @@ namespace Unity.GraphToolkit.Graphity.Editor
             m_Position.style.borderTopLeftRadius = m_Position.style.borderTopRightRadius =
                 m_Position.style.borderBottomLeftRadius = m_Position.style.borderBottomRightRadius = 3;
             StyleBpmSlider();
-            m_BpmText.style.minWidth = 52;
-            m_BpmText.style.fontSize = 10;
-            m_BpmText.style.opacity = 0.8f;
-            m_BpmText.style.unityTextAlign = TextAnchor.MiddleLeft;
+            StyleBpmField();
             m_Bar.Add(m_Toggle);
             m_Bar.Add(m_Position);
             m_Bar.Add(m_Bpm);
-            m_Bar.Add(m_BpmText);
+            m_Bar.Add(m_BpmField);
+            m_Bar.Add(m_BpmUnit);
 
             m_Bpm.RegisterValueChangedCallback(e => SetBpm(Mathf.Round(e.newValue)));
             // One undo step per drag. Trickle-down so we see the pointer even though the dragger captures it.
@@ -178,6 +181,11 @@ namespace Unity.GraphToolkit.Graphity.Editor
                 SetBpm(m_Graph.Transport.bpm + (e.delta.y < 0 ? 1f : -1f));
                 e.StopPropagation(); // don't zoom the graph
             });
+            // Typed value: SetBpm clamps it, records one undo step and pushes it live; the slider follows.
+            m_BpmField.RegisterValueChangedCallback(e => SetBpm(e.newValue));
+            // FocusIn/FocusOut bubble up from the box's inner text input, so registering on the field catches both.
+            m_BpmField.RegisterCallback<FocusInEvent>(_ => m_Typing = true);
+            m_BpmField.RegisterCallback<FocusOutEvent>(_ => m_Typing = false);
             m_Position.schedule.Execute(RefreshPosition).Every(16); // ~60 fps beat display
 
             RegisterCallback<AttachToPanelEvent>(_ => EditorApplication.delayCall += Mount);
@@ -236,11 +244,28 @@ namespace Unity.GraphToolkit.Graphity.Editor
             }
         }
 
+        /// Small number box plus a dim "bpm" unit label, sized to sit in the toolbar strip next to the slider.
+        void StyleBpmField()
+        {
+            m_BpmField.style.width = 40;
+            m_BpmField.style.marginLeft = m_BpmField.style.marginRight = 0;
+            m_BpmField.style.fontSize = 10;
+            m_BpmField.style.alignSelf = Align.Center;
+            m_BpmUnit.style.fontSize = 10;
+            m_BpmUnit.style.opacity = 0.8f;
+            m_BpmUnit.style.marginLeft = 2;
+            m_BpmUnit.style.unityTextAlign = TextAnchor.MiddleLeft;
+        }
+
+        /// Applies a tempo from the slider, the wheel or the box: the graph clamps it, records undo (except mid-drag)
+        /// and pushes it to everything playing. Then both controls show the value the graph actually kept.
         void SetBpm(float bpm)
         {
             if (m_Graph == null) return;
             m_Graph.SetBpm(bpm, recordUndo: !m_Dragging); // also pushes it to every playing instance
-            m_BpmText.text = $"{m_Graph.Transport.bpm:0} bpm";
+            var kept = m_Graph.Transport.bpm;
+            m_BpmField.SetValueWithoutNotify(kept); // shows the clamped value if the typed one was out of range
+            if (!m_Dragging) m_Bpm.SetValueWithoutNotify(kept);
         }
 
         void EndDrag()
@@ -282,8 +307,10 @@ namespace Unity.GraphToolkit.Graphity.Editor
             var bpm = m_Graph?.Transport.bpm ?? TransportSettings.Default.bpm;
             if (!m_Dragging)
                 m_Bpm.SetValueWithoutNotify(bpm);
-            m_BpmText.text = $"{bpm:0} bpm";
+            if (!m_Typing)
+                m_BpmField.SetValueWithoutNotify(bpm);
             m_Bpm.SetEnabled(m_Graph != null);
+            m_BpmField.SetEnabled(m_Graph != null);
         }
     }
 }

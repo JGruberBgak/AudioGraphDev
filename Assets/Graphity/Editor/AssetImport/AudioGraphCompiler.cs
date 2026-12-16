@@ -83,12 +83,13 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
         readonly List<AudioClip> m_Clips = new();
         public List<AudioClip> Clips => m_Clips;
-        public int AddClip(AudioClip clip)
+        /// Appends one Clip Player's clips as a contiguous run and returns where it starts. Not shared between nodes,
+        /// even for the same clip: each entry gets its own generators at runtime. Empty entries stay (they play silence).
+        public int AddClips(IReadOnlyList<AudioClip> clips)
         {
-            if (clip == null) return -1;
-            var i = m_Clips.IndexOf(clip);          // two nodes using the same clip share one entry
-            if (i < 0) { i = m_Clips.Count; m_Clips.Add(clip); }
-            return i;
+            var first = m_Clips.Count;
+            m_Clips.AddRange(clips);
+            return first;
         }
 
         const int k_MaxPassThroughDepth = 16; // guards a loop of pass-through wires
@@ -218,42 +219,90 @@ namespace Unity.GraphToolkit.Graphity.Editor
         readonly List<RouteRange> m_TriggerRoutes = new(); // parallel to the trigger lists
         public List<RouteRange> TriggerRoutes => m_TriggerRoutes;
 
-        /// What starts a node: a trigger, another compiled node's Started event, or nothing (it plays from frame 0).
+        /// One thing that can start a node: a trigger, or another compiled node's Started event. `hasIndex`/`index`:
+        /// the start came through a TriggerVariable wired into the target's Index, so it carries that value.
         readonly struct PlaySource
         {
             public readonly int trigger; // >= 0: trigger ID
             public readonly int node;    // >= 0: compiled node index
-            PlaySource(int trigger, int node) { this.trigger = trigger; this.node = node; }
+            public readonly bool hasIndex;
+            public readonly int index;
+            PlaySource(int trigger, int node, bool hasIndex = false, int index = 0)
+            {
+                this.trigger = trigger; this.node = node; this.hasIndex = hasIndex; this.index = index;
+            }
             public static PlaySource None => new(-1, -1);
             public static PlaySource Trigger(int id) => new(id, -1);
             public static PlaySource Node(int index) => new(-1, index);
+            /// The same source, carrying an Index value.
+            public PlaySource WithIndex(int value) => new(trigger, node, true, value);
         }
 
-        PlaySource PlaySourceOf(Node node, int depth = 0)
+        /// The TriggerVariables wired straight into a Clip Player's Index, with the value each one holds (read now,
+        /// at compile time). Empty for other nodes, or an Index with no TriggerVariable in it.
+        Dictionary<Node, int> IndexTriggerVariables(Node target)
+        {
+            var result = new Dictionary<Node, int>();
+            var index = target is ClipPlayerNode ? target.GetInputPortByName(ClipPlayerNode.k_Index) : null;
+            if (index == null || !index.IsConnected) return result;
+
+            var wired = new List<IPort>();
+            index.GetConnectedPorts(wired);
+            foreach (var output in wired)
+                if (output.GetNode() is TriggerVariable tv && !result.ContainsKey(tv))
+                    result[tv] = Resolve<int>(tv.GetInputPortByName(TriggerVariable.k_Value));
+            return result;
+        }
+
+        /// Adds everything that starts the node behind this trigger input to `into` (no duplicates): a trigger, the
+        /// On Play trigger, or a compiled node's Started event. A node that isn't compiled (TriggerVariable, TriggerAny,
+        /// a Debug Log with no Play...) can't emit at runtime, so the search continues through every trigger input it
+        /// has: a TriggerAny with three wired inputs hands on all three sources. Nothing found = never started.
+        /// `indexFrom`: the target's Index TriggerVariables (IndexTriggerVariables). The first one met on the way back
+        /// (the nearest to the target) tags every source found behind it with its value; `carried` is that tag so far.
+        void CollectPlaySources(IPort input, List<PlaySource> into, Dictionary<Node, int> indexFrom = null,
+                                int? carried = null, int depth = 0)
         {
             if (depth > 32)
             {
-                m_Ctx?.LogImportError($"Trigger wires loop back on themselves at {node.GetType().Name}.");
-                return PlaySource.None;
+                m_Ctx?.LogImportError($"Trigger wires loop back on themselves at {input?.GetNode()?.GetType().Name}.");
+                return;
             }
 
-            // One wire per Play input for now (FirstConnectedPort); a route list per source has room for more.
-            var source = node.GetInputPortByName(GraphityNode.Trigger_Port)?.FirstConnectedPort?.GetNode();
+            static PlaySource Tag(PlaySource source, int? carried) => carried.HasValue ? source.WithIndex(carried.Value) : source;
+
+            // One wire per trigger input for now (FirstConnectedPort).
+            var source = input?.FirstConnectedPort?.GetNode();
             switch (source)
             {
                 case TriggerNode t: // TriggerOutput or KeyTriggerNode
                     var id = TriggerIdOf(t);
-                    return id < 0 ? PlaySource.None : PlaySource.Trigger(id);
+                    if (id >= 0) AddSource(into, Tag(PlaySource.Trigger(id), carried));
+                    break;
                 case OnPlayNode:
                     var onPlay = OnPlayTriggerId();
-                    return onPlay < 0 ? PlaySource.None : PlaySource.Trigger(onPlay);
+                    if (onPlay >= 0) AddSource(into, Tag(PlaySource.Trigger(onPlay), carried));
+                    break;
                 case GraphityNode upstream when m_Indices.TryGetValue(upstream, out var index) && index >= 0:
-                    return PlaySource.Node(index);
-                case GraphityNode upstream:
-                    return PlaySourceOf(upstream, depth + 1); // not compiled: it starts when its own source does
-                default:
-                    return PlaySource.None; // nothing wired: always on
+                    AddSource(into, Tag(PlaySource.Node(index), carried));
+                    break;
+                case GraphityNode upstream: // not compiled: it starts when any of its own sources does
+                    if (carried == null && indexFrom != null && indexFrom.TryGetValue(upstream, out var value))
+                        carried = value; // a TriggerVariable wired into the target's Index: its value rides along
+                    foreach (var port in upstream.GetInputPorts())
+                        if (port.DataType == typeof(QueueTrigger))
+                            CollectPlaySources(port, into, indexFrom, carried, depth + 1);
+                    break;
             }
+        }
+
+        /// Adds a source unless it's already in the list (two TriggerAny inputs from the same trigger start a node once).
+        static void AddSource(List<PlaySource> into, PlaySource source)
+        {
+            foreach (var s in into)
+                if (s.trigger == source.trigger && s.node == source.node && s.hasIndex == source.hasIndex && s.index == source.index)
+                    return;
+            into.Add(source);
         }
 
         /// Fills initialState / onStarted on every compiled node, and the trigger route ranges.
@@ -265,18 +314,28 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
             var byTrigger = new Dictionary<int, List<Route>>();
             var byNode = new Dictionary<int, List<Route>>();
+            var sources = new List<PlaySource>();
             for (var i = 0; i < m_Nodes.Count; i++)
             {
-                var source = objects[i] is Node node ? PlaySourceOf(node) : PlaySource.None;
-                var wired = source.trigger >= 0 || source.node >= 0;
+                var node = objects[i] as Node;
+                sources.Clear();
+                if (node != null)
+                    CollectPlaySources(node.GetInputPortByName(GraphityNode.Trigger_Port), sources, IndexTriggerVariables(node));
+                // A node with a Play input waits (Idle) until a trigger starts it, even with nothing wired in: unwired,
+                // or wired to a chain that no trigger reaches, it never plays. Nodes without one (Gain, Mix, Output)
+                // just process whatever reaches them, so they run from frame 0.
+                var hasPlay = node?.GetInputPortByName(GraphityNode.Trigger_Port) != null;
                 var desc = m_Nodes[i];
-                // Nothing wired into Play: playing from frame 0. Wired: Idle until its trigger or source starts it.
-                desc.initialState = wired ? NodeState.Idle : NodeState.Playing;
+                desc.initialState = hasPlay ? NodeState.Idle : NodeState.Playing;
                 m_Nodes[i] = desc;
 
-                var route = new Route { target = i, action = NodeAction.Start };
-                if (source.trigger >= 0) Add(byTrigger, source.trigger, route);
-                else if (source.node >= 0) Add(byNode, source.node, route);
+                // One route per source: any of them starts this node (with its Index value, if it carries one).
+                foreach (var source in sources)
+                {
+                    var route = new Route { target = i, action = NodeAction.Start, setsIndex = source.hasIndex, index = source.index };
+                    if (source.trigger >= 0) Add(byTrigger, source.trigger, route);
+                    else if (source.node >= 0) Add(byNode, source.node, route);
+                }
             }
 
             // Flatten into one list, a contiguous range per source.
