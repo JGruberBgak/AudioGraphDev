@@ -60,10 +60,10 @@ MonoBehaviour:
         m_LocalSubgraphs: []
         m_LastKnownBounds:
           serializedVersion: 2
-          x: -727
-          y: -399
-          width: 1546
-          height: 1025
+          x: -886
+          y: -442
+          width: 1705
+          height: 1063
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 9216288988972354169
@@ -393,7 +393,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: 79f8f6d3ef2e06eeaa9a49c234b3f589
         m_Version: 2
-        m_Position: {x: -303.31323, y: 239.44888}
+        m_Position: {x: -296.04987, y: 255.0132}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -401,13 +401,13 @@ MonoBehaviour:
         m_State: 0
         m_InputConstantsById:
           m_KeyList:
-          - __option_Loop
           - Clip
           - TriggerPort
+          - Loop
           m_ValueList:
-          - rid: 2350728432393388132
           - rid: 2350728432393388133
           - rid: 2350728531895648257
+          - rid: 2350728746753065032
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -426,10 +426,6 @@ MonoBehaviour:
           m_HasUserColor: 0
         m_Node:
           rid: 2350728432393388135
-    - rid: 2350728432393388132
-      type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 0
     - rid: 2350728432393388133
       type: {class: 'Constant`1[[UnityEngine.AudioClip, UnityEngine.AudioModule]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -509,13 +505,13 @@ MonoBehaviour:
         m_State: 0
         m_InputConstantsById:
           m_KeyList:
-          - __option_Loop
           - Clip
           - TriggerPort
+          - Loop
           m_ValueList:
-          - rid: 2350728435681722451
           - rid: 2350728435681722452
           - rid: 2350728531895648258
+          - rid: 2350728746753065033
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -534,10 +530,6 @@ MonoBehaviour:
           m_HasUserColor: 0
         m_Node:
           rid: 2350728435681722454
-    - rid: 2350728435681722451
-      type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 0
     - rid: 2350728435681722452
       type: {class: 'Constant`1[[UnityEngine.AudioClip, UnityEngine.AudioModule]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -591,7 +583,7 @@ MonoBehaviour:
       type: {class: 'Constant`1[[Graphity.AudioGain, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
         m_Value:
-          Gain: 1.2199993
+          Gain: 1.2599993
     - rid: 2350728435681722463
       type: {class: 'Constant`1[[Graphity.AudioGain, Assembly-CSharp]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -826,7 +818,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: c044cd42e7aec7353564f3e535d0f366
         m_Version: 2
-        m_Position: {x: -674.92365, y: -193.27007}
+        m_Position: {x: -885.92365, y: -205.27007}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -865,7 +857,7 @@ MonoBehaviour:
         m_Value:
           m_EnumType:
             m_Identification: UnityEngine.InputSystem.Key, Unity.InputSystem, Version=6.7.0.0, Culture=neutral, PublicKeyToken=null
-          m_Value: 17
+          m_Value: 1
         m_EnumType:
           m_Identification: UnityEngine.InputSystem.Key, Unity.InputSystem, Version=6.7.0.0, Culture=neutral, PublicKeyToken=null
     - rid: 2350728696867061833
@@ -938,7 +930,7 @@ MonoBehaviour:
     - rid: 2350728696867061880
       type: {class: 'Constant`1[[UnityEngine.AudioClip, UnityEngine.AudioModule]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
-        m_Value: {fileID: 8300000, guid: 72619c746feb147748236694b04b4b01, type: 3}
+        m_Value: {fileID: 8300000, guid: a13d15b6ddb924ed98026acb4f6546f9, type: 3}
     - rid: 2350728696867061883
       type: {class: StickyNoteModel, ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -955,8 +947,8 @@ MonoBehaviour:
         m_TextSizeName: Small
         m_Position:
           serializedVersion: 2
-          x: -679.2937
-          y: -398.98843
+          x: -867.2937
+          y: -441.98843
           width: 200
           height: 192.78989
     - rid: 2350728696867061886
@@ -969,7 +961,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: f5a1b404dbe310aa3c3cbfef6449f09b
         m_Version: 2
-        m_Position: {x: -727.3936, y: 102.56612}
+        m_Position: {x: -727.3936, y: 101.528496}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -1127,3 +1119,11 @@ MonoBehaviour:
           m_PortDirection: 1
           m_PortOrientation: 0
           m_Title: In
+    - rid: 2350728746753065032
+      type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 2350728746753065033
+      type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 0

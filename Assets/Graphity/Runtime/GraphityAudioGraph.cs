@@ -192,7 +192,7 @@ namespace Graphity
             GeneratorInstance.CreationParameters creationParameters)
         {
             // Allocate on the control side; the audio thread must never allocate.
-            var realtime = GraphRealtime.Create(m_Nodes, m_Transport, m_TriggerQuantize, m_Routes, m_TriggerRoutes, m_OnPlayTrigger);
+            var realtime = GraphRealtime.Create(m_Nodes, ChannelCounts(), m_Transport, m_TriggerQuantize, m_Routes, m_TriggerRoutes, m_OnPlayTrigger);
             // One child generator per clip node; stored by node index.
             // Children must be created as *nested* (a non-null format), or they become root processors of their own:
             // the graph then can't ControlContext.Update them ("called on a root processor"). When this graph is
@@ -222,6 +222,28 @@ namespace Graphity
             }
 
             return instance;
+        }
+
+        /// How many channels (1 = mono, 2 = stereo) each node's signal has. A clip node takes its clip's own channel
+        /// count (AudioClip.channels; anything past stereo is treated as stereo). Gain and Output take their input's,
+        /// Mix the wider of its two inputs. Oscillators, Log nodes and anything with nothing wired in are mono.
+        /// Inputs always come before the nodes that read them, so one pass in order is enough.
+        int[] ChannelCounts()
+        {
+            var counts = new int[m_Nodes.Count];
+            for (var i = 0; i < counts.Length; i++)
+            {
+                var n = m_Nodes[i];
+                counts[i] = n.op switch
+                {
+                    DspOp.ClipPlayer => n.resource >= 0 && n.resource < m_Clips.Count && m_Clips[n.resource] != null
+                        ? Mathf.Clamp(m_Clips[n.resource].channels, 1, 2) : 1,
+                    DspOp.Gain or DspOp.Output => n.inputA >= 0 ? counts[n.inputA] : 1,
+                    DspOp.Mix => Mathf.Max(n.inputA >= 0 ? counts[n.inputA] : 1, n.inputB >= 0 ? counts[n.inputB] : 1),
+                    _ => 1,
+                };
+            }
+            return counts;
         }
 
         // this is my control.
@@ -362,9 +384,11 @@ namespace Graphity
 
             NativeArray<DspNodeDesc> m_Nodes;
             NativeArray<float> m_Phase;   // per-node oscillator state
-            NativeArray<float> m_Buffers; // nodeCount * k_BlockSize, mono, one slice per node
+            NativeArray<float> m_Buffers; // per node, one k_BlockSize slice per channel: mono nodes 1, stereo nodes 2 (see Slice)
+            NativeArray<int> m_Channels;  // per node: 1 = mono, 2 = stereo
+            NativeArray<int> m_Offsets;   // per node: where its first slice starts in m_Buffers
             NativeArray<GeneratorInstance> m_Children; // per node; default unless the node is a ClipPlayer
-            NativeArray<float> m_ClipScratch;          // 2 * k_MaxChannels * k_BlockSize: multichannel clip audio before downmix,
+            NativeArray<float> m_ClipScratch;          // 2 * k_MaxChannels * k_BlockSize: multichannel clip audio before it is split into left/right,
                                                        // then room for a looping clip's wrapped-around tail
             NativeArray<ParamRamp> m_Ramps;            // nodeCount * k_ParamSlots, live parameter values
             FixedList512Bytes<PendingParam> m_Pending; // scheduled changes, ~20 max; allocation-free
@@ -401,10 +425,12 @@ namespace Graphity
             public bool isRealtime => false;
             public DiscreteTime? length => null;
 
-            public static GraphRealtime Create(List<DspNodeDesc> nodes, TransportSettings transport, List<Quantize> quantize,
+            public static GraphRealtime Create(List<DspNodeDesc> nodes, int[] channels, TransportSettings transport, List<Quantize> quantize,
                                                List<Route> routes, List<RouteRange> triggerRoutes, int onPlayTrigger)
             {
                 var count = nodes?.Count ?? 0;
+                var totalChannels = 0;
+                for (var i = 0; i < count; i++) totalChannels += channels[i];
                 transport = transport.Sanitized();
                 var rt = new GraphRealtime
                 {
@@ -414,7 +440,9 @@ namespace Graphity
                     // Beat 0 is frame 0: the grid starts with the instance.
                     m_Nodes = new NativeArray<DspNodeDesc>(count, Allocator.Persistent),
                     m_Phase = new NativeArray<float>(count, Allocator.Persistent),
-                    m_Buffers = new NativeArray<float>(count * k_BlockSize, Allocator.Persistent),
+                    m_Buffers = new NativeArray<float>(totalChannels * k_BlockSize, Allocator.Persistent),
+                    m_Channels = new NativeArray<int>(count, Allocator.Persistent),
+                    m_Offsets = new NativeArray<int>(count, Allocator.Persistent),
                     m_Children = new NativeArray<GeneratorInstance>(count, Allocator.Persistent),
                     m_ClipScratch = new NativeArray<float>(2 * k_MaxChannels * k_BlockSize, Allocator.Persistent),
                     m_Ramps = new NativeArray<ParamRamp>(count * k_ParamSlots, Allocator.Persistent),
@@ -427,8 +455,12 @@ namespace Graphity
                 };
                 for (var r = 0; r < rt.m_Routes.Length; r++) rt.m_Routes[r] = routes[r];
                 for (var t = 0; t < rt.m_TriggerRoutes.Length; t++) rt.m_TriggerRoutes[t] = triggerRoutes[t];
+                var offset = 0;
                 for (var i = 0; i < count; i++)
                 {
+                    rt.m_Channels[i] = channels[i];
+                    rt.m_Offsets[i] = offset;
+                    offset += channels[i] * k_BlockSize;
                     rt.m_Nodes[i] = nodes[i];
                     rt.m_State[i] = nodes[i].initialState;
                     rt.m_Ramps[i * k_ParamSlots + 0] = new ParamRamp { current = nodes[i].param0, target = nodes[i].param0 };
@@ -445,6 +477,8 @@ namespace Graphity
                 if (m_Nodes.IsCreated) m_Nodes.Dispose();
                 if (m_Phase.IsCreated) m_Phase.Dispose();
                 if (m_Buffers.IsCreated) m_Buffers.Dispose();
+                if (m_Channels.IsCreated) m_Channels.Dispose();
+                if (m_Offsets.IsCreated) m_Offsets.Dispose();
                 if (m_Children.IsCreated) m_Children.Dispose();
                 if (m_ClipScratch.IsCreated) m_ClipScratch.Dispose();
                 if (m_Ramps.IsCreated) m_Ramps.Dispose();
@@ -739,7 +773,7 @@ namespace Graphity
                             Dispatch(m_Nodes[n].onStarted);
                 }
 
-                var outBase = (nodeCount - 1) * k_BlockSize; // Output node is always last
+                var output = nodeCount - 1; // Output node is always last
                 var channelCount = Mathf.Min(buffer.channelCount, k_MaxChannels);
 
                 var offset = 0;
@@ -753,12 +787,7 @@ namespace Graphity
                     for (var i = 0; i < nodeCount; i++)
                         RunNode(in context, args, channelCount, i, frames);
 
-                    for (var f = 0; f < frames; f++)
-                    {
-                        var s = m_Buffers[outBase + f];
-                        for (var ch = 0; ch < buffer.channelCount; ch++)
-                            buffer[ch, offset + f] = s;
-                    }
+                    WriteOutput(buffer, output, offset, frames);
 
                     offset += frames;
                     m_Position += frames;
@@ -772,7 +801,54 @@ namespace Graphity
                 return total;
             }
 
-            float Read(int node, int frame) => node < 0 ? 0f : m_Buffers[node * k_BlockSize + frame];
+            /// Where one channel (0 = left/mono, 1 = right) of a node's signal starts in m_Buffers.
+            int Slice(int node, int channel) => m_Offsets[node] + channel * k_BlockSize;
+
+            /// One sample of an input node's channel; silence when nothing is wired (node < 0). Reading the right channel
+            /// of a mono node gives its only channel, so a mono input feeds both sides of a stereo node.
+            float Read(int node, int channel, int frame) =>
+                node < 0 ? 0f : m_Buffers[Slice(node, Mathf.Min(channel, m_Channels[node] - 1)) + frame];
+
+            /// Fills every channel of a node's signal with zeros for this segment.
+            void Silence(int node, int frames)
+            {
+                for (var ch = 0; ch < m_Channels[node]; ch++)
+                {
+                    var start = Slice(node, ch);
+                    for (var f = 0; f < frames; f++) m_Buffers[start + f] = 0f;
+                }
+            }
+
+            /// Copies the Output node's signal into Unity's buffer. A mono graph goes to every speaker, as before.
+            /// A stereo graph: left to channel 0, right to channel 1, any surround channels silent; a mono device
+            /// gets the average of the two.
+            void WriteOutput(ChannelBuffer buffer, int output, int offset, int frames)
+            {
+                var left = Slice(output, 0);
+                if (m_Channels[output] == 1)
+                {
+                    for (var f = 0; f < frames; f++)
+                        for (var ch = 0; ch < buffer.channelCount; ch++)
+                            buffer[ch, offset + f] = m_Buffers[left + f];
+                    return;
+                }
+
+                var right = Slice(output, 1);
+                for (var f = 0; f < frames; f++)
+                {
+                    var l = m_Buffers[left + f];
+                    var r = m_Buffers[right + f];
+                    if (buffer.channelCount == 1)
+                    {
+                        buffer[0, offset + f] = 0.5f * (l + r);
+                        continue;
+                    }
+                    buffer[0, offset + f] = l;
+                    buffer[1, offset + f] = r;
+                    for (var ch = 2; ch < buffer.channelCount; ch++)
+                        buffer[ch, offset + f] = 0f;
+                }
+            }
 
             /// A looping clip ran out partway through this segment, after `written` frames. Seeks it back to its start
             /// and renders the rest of the segment from there into the second half of m_ClipScratch, copying it in after
@@ -806,12 +882,14 @@ namespace Graphity
             void RunNode(in RealtimeContext context, GeneratorInstance.Arguments args, int channelCount, int index, int frames)
             {
                 var n = m_Nodes[index];
-                var dst = index * k_BlockSize;
+                var stereo = m_Channels[index] == 2;
+                var left = Slice(index, 0);
+                var right = stereo ? Slice(index, 1) : left; // unused by mono nodes
 
                 // Not started yet: silent, and a clip's child isn't processed.
                 if (m_State[index] != NodeState.Playing)
                 {
-                    for (var f = 0; f < frames; f++) m_Buffers[dst + f] = 0f;
+                    Silence(index, frames);
                     return;
                 }
 
@@ -822,7 +900,7 @@ namespace Graphity
                         var child = m_Children[index];
                         if (child.Equals(default(GeneratorInstance)))
                         {
-                            for (var f = 0; f < frames; f++) m_Buffers[dst + f] = 0f;
+                            Silence(index, frames);
                             break;
                         }
 
@@ -842,11 +920,22 @@ namespace Graphity
                         if (n.loop && result.isFinished())
                             LoopClip(in context, child, scratch, args, channels, frames, result.processedFrames);
 
+                        // The child renders in the output's format, not the clip's. A stereo clip arrives as channels 0 (left)
+                        // and 1 (right); on a mono device both sides come from channel 0. A mono clip arrives spread over the
+                        // output's channels, so it's averaged back into one, as the old mono graph did.
+                        var clipRight = channels > 1 ? 1 : 0;
                         for (var f = 0; f < frames; f++)
                         {
+                            var gain = Param(index, 0); // once per frame: Param advances its glide on every call
+                            if (stereo)
+                            {
+                                m_Buffers[left + f] = gain * scratch[0, f];
+                                m_Buffers[right + f] = gain * scratch[clipRight, f];
+                                continue;
+                            }
                             var sum = 0f;
                             for (var ch = 0; ch < channels; ch++) sum += scratch[ch, f];
-                            m_Buffers[dst + f] = Param(index, 0) * sum / channels;   // downmix to the graph's mono signal
+                            m_Buffers[left + f] = gain * sum / channels;
                         }
                         break;
                     }
@@ -856,7 +945,7 @@ namespace Graphity
                         for (var f = 0; f < frames; f++)
                         {
                             var frequency = Param(index, 0);
-                            m_Buffers[dst + f] = Param(index, 1) * Wave(n.waveform, phase);
+                            m_Buffers[left + f] = Param(index, 1) * Wave(n.waveform, phase); // always mono
                             phase += frequency / sampleRate;
                             phase -= Mathf.Floor(phase); // wrap to [0,1), safe for negative freq too
                         }
@@ -865,21 +954,33 @@ namespace Graphity
                     }
                     case DspOp.Gain:
                         for (var f = 0; f < frames; f++)
-                            m_Buffers[dst + f] = Read(n.inputA, f) * Param(index, 0);
+                        {
+                            var gain = Param(index, 0);
+                            m_Buffers[left + f] = Read(n.inputA, 0, f) * gain;
+                            if (stereo) m_Buffers[right + f] = Read(n.inputA, 1, f) * gain;
+                        }
                         break;
 
                     case DspOp.Mix:
                         for (var f = 0; f < frames; f++)
-                            m_Buffers[dst + f] = Read(n.inputA, f) * Param(index, 0) + Read(n.inputB, f) * Param(index, 1);
+                        {
+                            var gainA = Param(index, 0);
+                            var gainB = Param(index, 1);
+                            m_Buffers[left + f] = Read(n.inputA, 0, f) * gainA + Read(n.inputB, 0, f) * gainB;
+                            if (stereo) m_Buffers[right + f] = Read(n.inputA, 1, f) * gainA + Read(n.inputB, 1, f) * gainB;
+                        }
                         break;
 
                     case DspOp.Output:
                         for (var f = 0; f < frames; f++)
-                            m_Buffers[dst + f] = Read(n.inputA, f);
+                        {
+                            m_Buffers[left + f] = Read(n.inputA, 0, f);
+                            if (stereo) m_Buffers[right + f] = Read(n.inputA, 1, f);
+                        }
                         break;
 
                     case DspOp.Log: // no sound; its work happens in Fire
-                        for (var f = 0; f < frames; f++) m_Buffers[dst + f] = 0f;
+                        Silence(index, frames);
                         break;
                 }
             }
