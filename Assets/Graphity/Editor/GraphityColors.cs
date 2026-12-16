@@ -12,5 +12,6 @@ namespace Unity.GraphToolkit.Graphity.Editor
         //public static readonly Color Amplitude = new(0.03f, 1.00f, 0.82f); // cyan
         public static readonly Color Clip      = new(0.98f, 0.75f, 0.03f); // yellow
         public static readonly Color Trigger   = new(1.00f, 1.00f, 1.00f); // white
+        public static readonly Color Tempo     = new(1.00f, 0.55f, 0.10f); // orange: toolbar tempo slider and downbeat flash
     }
 }

@@ -73,7 +73,10 @@ namespace Unity.GraphToolkit.Graphity.Editor
                     GraphityAudioGraph.SetParameter(instance.handle, index, 0, desc.param0, k_EditorRampSeconds);
                     GraphityAudioGraph.SetParameter(instance.handle, index, 1, desc.param1, k_EditorRampSeconds);
                 }
+                // Tempo glides nowhere: the clock re-anchors on the next block, keeping its beat position.
+                GraphityAudioGraph.SetTempo(instance.handle, compiler.Transport.bpm, compiler.Transport.beatsPerBar);
             }
+            GraphityPreview.OnTempoChanged(graph, compiler.Transport);
         }
 
         /// Fallback when the registry is empty (e.g. after a script recompile wiped it while Scene view
@@ -92,7 +95,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
 
                 var handle = source.generatorInstance;
                 if (context.Exists(handle))
-                    result.Add(new GraphityAudioGraph.LiveInstance(handle, asset.NodeIds.ToArray(), asset.TriggerNodeIds.ToArray()));
+                    result.Add(new GraphityAudioGraph.LiveInstance(handle, asset.NodeIds.ToArray(), asset.TriggerNodeIds.ToArray(), asset.TriggerKeys.ToArray()));
             }
             return result;
         }

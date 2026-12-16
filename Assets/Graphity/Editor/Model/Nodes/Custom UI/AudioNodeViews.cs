@@ -175,6 +175,46 @@ namespace Unity.GraphToolkit.Graphity.Editor
         }
     }
 
+    /// Same Fire button as TriggerOutput, plus a line saying which key fires it.
+    internal class KeyTriggerNodeView : NodeView<KeyTriggerNode>
+    {
+        VisualElement m_Box;
+        Label m_Hint;
+
+        public override void OnViewBuilt()
+        {
+            m_Box = new VisualElement();
+            m_Hint = new Label { style = { unityTextAlign = TextAnchor.MiddleCenter, fontSize = 10, opacity = 0.75f } };
+            m_Box.Add(m_Hint);
+            m_Box.Add(new Button(Fire) { text = "\u25B6 Fire", tooltip = "Fire this trigger on the playing graph" });
+            View.Root.Add(m_Box);
+
+            m_Hint.schedule.Execute(RefreshHint).Every(250); // follows the Key option as it's changed
+            RefreshHint();
+        }
+
+        void RefreshHint()
+        {
+            var key = Node.KeySetting;
+            m_Hint.text = key == UnityEngine.InputSystem.Key.None ? "Pick a Key" : $"\u2328 {key}";
+        }
+
+        void Fire()
+        {
+            if (Node.Graph is not AudioDesignerGraph graph)
+                return;
+            if (GraphityLiveLink.FireTrigger(graph, Node.ID.ToString()) == 0)
+                Debug.Log("Graphity: nothing to fire. Press Play in the graph toolbar (or enter Play mode), " +
+                          "and wire this trigger into a node's Play input.");
+        }
+
+        public override void OnCullingChanged(bool cullingEnabled)
+        {
+            if (!cullingEnabled && m_Box != null)
+                View.Root.Add(m_Box);
+        }
+    }
+
     internal class GainNodeView : NodeView<GainNode>
     {
         AudioKnob m_Gain;

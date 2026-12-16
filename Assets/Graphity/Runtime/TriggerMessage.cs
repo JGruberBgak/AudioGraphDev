@@ -11,5 +11,8 @@ namespace Graphity
     {
         public int trigger;        // trigger ID, from GraphityAudioGraph.FindTrigger
         public DiscreteTime? when; // null = start of the next block; otherwise this instance's playback time
+        // null = inherit the Trigger node's Quantize setting. Beat/Bar: wait for the first beat/bar
+        // at or after `when` (or now) on this instance's transport, to the sample.
+        public Quantize? quantize;
     }
 }

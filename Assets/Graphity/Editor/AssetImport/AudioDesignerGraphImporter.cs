@@ -15,7 +15,7 @@ namespace Unity.GraphToolkit.Graphity.Editor
     /// asset onto an AudioSource's Generator field plays it.
     /// Bump the version number whenever DspNodeDesc or the compile logic changes.
     /// </summary>
-    [ScriptedImporter(6, AudioDesignerGraph.AssetExtension)]
+    [ScriptedImporter(17, AudioDesignerGraph.AssetExtension)]
     internal class AudioDesignerGraphImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -38,8 +38,12 @@ namespace Unity.GraphToolkit.Graphity.Editor
                     compiler.CompileRoot(output);
                     runtime.SetNodes(compiler.Result);
                     runtime.SetClips(compiler.Clips);
+                    runtime.SetMessages(compiler.Messages);
+                    runtime.SetRoutes(compiler.Routes, compiler.TriggerRoutes);
+                    runtime.SetOnPlayTrigger(compiler.OnPlayTrigger);
                     runtime.SetNodeIds(compiler.NodeIds);
-                    runtime.SetTriggers(compiler.TriggerNames, compiler.TriggerNodeIds);
+                    runtime.SetTriggers(compiler.TriggerNames, compiler.TriggerNodeIds, compiler.TriggerQuantize, compiler.TriggerKeys);
+                    runtime.SetTransport(compiler.Transport);
                 }
                 // No output node: the asset stays valid but silent. AudioDesignerGraph.OnGraphChanged
                 // already shows the error in the editor.

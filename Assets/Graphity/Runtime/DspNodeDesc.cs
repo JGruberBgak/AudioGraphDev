@@ -2,7 +2,7 @@ using System;
 
 namespace Graphity
 {
-    public enum DspOp { Oscillator, ClipPlayer, Gain, Mix, Output, } 
+    public enum DspOp { Oscillator, ClipPlayer, Gain, Mix, Output, Log, } // append only: serialized as ints
 
     public enum Waveform { Sine, Saw, Square, Triangle, }
 
@@ -26,13 +26,16 @@ namespace Graphity
         //   Oscillator: param0 = frequency (Hz), param1 = amplitude
         //   Gain:       param0 = gain
         //   Mix:        param0 = gain A, param1 = gain B
+        //   Log:        resource = index into GraphityAudioGraph's message list; makes no sound
         public float param0;
         public float param1;
 
         public Waveform waveform;
 
-        // Bit t set = trigger t starts this node. 0 = no trigger wired: runs from the start.
-        // A ulong keeps the struct blittable; it caps a graph at 64 triggers.
-        public ulong startMask;
+        // Trigger routing (see Routing.cs). Idle = something is wired to Play, so it waits to be started;
+        // Playing = nothing wired, runs from the first frame.
+        public NodeState initialState;
+        // Routes run when this node emits NodeEvent.Started (its "On Play" output).
+        public RouteRange onStarted;
     }
 }
