@@ -404,12 +404,10 @@ MonoBehaviour:
           - __option_Loop
           - Clip
           - TriggerPort
-          - __option_Play On Start
           m_ValueList:
           - rid: 2350728432393388132
           - rid: 2350728432393388133
           - rid: 2350728531895648257
-          - rid: 2350728696867061845
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -514,12 +512,10 @@ MonoBehaviour:
           - __option_Loop
           - Clip
           - TriggerPort
-          - __option_Play On Start
           m_ValueList:
           - rid: 2350728435681722451
           - rid: 2350728435681722452
           - rid: 2350728531895648258
-          - rid: 2350728696867061846
         m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
@@ -939,14 +935,6 @@ MonoBehaviour:
     - rid: 2350728696867061841
       type: {class: DebugLogNode, ns: Unity.GraphToolkit.Graphity.Editor, asm: Assembly-CSharp-Editor}
       data: 
-    - rid: 2350728696867061845
-      type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 1
-    - rid: 2350728696867061846
-      type: {class: 'Constant`1[[System.Boolean, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
-      data:
-        m_Value: 0
     - rid: 2350728696867061880
       type: {class: 'Constant`1[[UnityEngine.AudioClip, UnityEngine.AudioModule]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
       data:
